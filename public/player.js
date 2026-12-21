@@ -99,8 +99,8 @@ window.GlassPlayer = (function () {
 
     // ---------- idle (auto-hide) ----------
     const setIdle = (v) => { ui.classList.toggle('idle', v); root.classList.toggle('np-idle', v); };
-    // Hiding is decided by a poll (see paint) from the time of the last interaction, so there is no timer that
-    // can be skipped and never re-armed. `wake` shows the dock; `poke` only restarts the countdown (used for
+    // Hiding is decided by a poll (see paint) from the time of the last interaction, playing or paused (so the
+    // picture stays clear while you take notes), and there is no timer that can be skipped and never re-armed. `wake` shows the dock; `poke` only restarts the countdown (used for
     // play events, which must not bring a hidden dock back by themselves).
     const IDLE_MS = 2800;
     let lastActive = Date.now();
@@ -133,7 +133,7 @@ window.GlassPlayer = (function () {
       }
       let b = 0; try { b = pl.bufferedPercent() || 0; } catch { /* not ready */ }
       buf.style.width = clamp(b) * 100 + '%';
-      if (!ui.classList.contains('idle') && !pl.paused() && !menuName && !dragging && !overDock && Date.now() - lastActive > IDLE_MS) setIdle(true);
+      if (!ui.classList.contains('idle') && !menuName && !dragging && !overDock && Date.now() - lastActive > IDLE_MS) setIdle(true);
       render();
     }
     const iv = setInterval(paint, 200);
@@ -152,7 +152,7 @@ window.GlassPlayer = (function () {
       wake();
     }
 
-    for (const ev of ['pause', 'ended']) pl.on(ev, wake);      // stopped: show the controls
+    for (const ev of ['pause', 'ended']) pl.on(ev, wake);      // stopped: show the controls briefly, then they hide as usual
     for (const ev of ['play', 'playing']) pl.on(ev, poke);     // started: just restart the countdown
 
     // ---------- scrub bar ----------

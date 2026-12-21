@@ -1,7 +1,7 @@
 /* Glass player skin (see player.js). Only the dock, the menus and a hole in the middle (YouTube's own
    centre button) take clicks; the rest of the picture and the iframe's branding links never do. */
 .video-js.np-on .vjs-control-bar, .video-js.np-on .vjs-big-play-button { display: none !important; }
-.video-js.np-on.np-idle { cursor: none; }
+.video-js.np-on.np-idle.vjs-playing { cursor: none; }  /* keep the pointer while paused */
 
 .np {
   position: absolute; inset: 0; z-index: 4; pointer-events: none; color: #fff;
