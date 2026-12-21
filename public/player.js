@@ -1,9 +1,9 @@
 'use strict';
 
 // "Glass" player skin. A from-scratch control layer for the Video.js + YouTube engine in app.js:
-//   - the picture itself is NOT clickable; only the centre button, the control dock and menus are
+//   - the picture is NOT clickable, except a small hole in the middle where YouTube's own centre
+//     button (play / pause / spinner) lives; a shield covers the rest so its title and logo links can't be hit
 //   - a floating glass dock (scrub bar with frame preview, play, skip, volume, time, subtitles, speed, fullscreen)
-//   - a centre button: play / pause, or the Orion stars while loading and buffering
 //   - controls fade out while playing and come back on movement or touch
 // Usage: const ui = GlassPlayer.attach(player, { duration }); ui.setBoard(board)
 // To go back to the old Video.js skin: localStorage.setItem('yt_player', 'classic') and reload.
@@ -18,12 +18,10 @@ window.GlassPlayer = (function () {
     cc: '<rect x="3" y="5.5" width="18" height="13" rx="3.4"/><path d="M10.3 10.5a2.3 2.3 0 1 0 0 3M16.9 10.5a2.3 2.3 0 1 0 0 3"/>',
     fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     fsx: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
-    stars: '<circle cx="6.5" cy="23.5" r="3"/><circle class="hot" cx="16" cy="16" r="3.9"/><circle cx="25.5" cy="8.5" r="3"/>',
   };
   const svg = (name, cls) => {
     const t = document.createElement('template');
-    const vb = name === 'stars' ? '0 0 32 32' : '0 0 24 24';
-    t.innerHTML = `<svg class="np-i ${cls || ''}" viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+    t.innerHTML = `<svg class="np-i ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
     return t.content.firstChild;
   };
   const el = (tag, cls, attrs) => {
@@ -50,8 +48,9 @@ window.GlassPlayer = (function () {
     const ui = el('div', 'np');
     const scrim = el('div', 'np-scrim');
 
-    const center = el('button', 'np-center', { type: 'button', tabindex: '-1', 'aria-label': 'Play' });
-    center.append(svg('play', 'cg cg-play'), svg('pause', 'cg cg-pause'), svg('stars', 'cg cg-wait'), el('span', 'np-ring'));
+    // Transparent shield over the whole picture except a hole in the middle (see player.css): the YouTube
+    // iframe underneath takes clicks only there, so its own centre button works but its links can't be hit.
+    const shield = el('div', 'np-shield');
 
     const dock = el('div', 'np-dock');
     const seek = el('div', 'np-seek', { role: 'slider', 'aria-label': 'Seek', tabindex: '-1' });
@@ -88,19 +87,19 @@ window.GlassPlayer = (function () {
     dock.append(seek, row);
 
     const menu = el('div', 'np-menu', { role: 'menu' });
-    ui.append(scrim, center, dock, menu);
+    ui.append(scrim, shield, dock, menu);
     root.appendChild(ui);
 
     // ---------- state ----------
-    let dragging = false, overDock = false, menuName = null, loading = true, buffering = false;
-    let idleT = null, bufT = null, board = null, K = 1, W = 0, H = 0;
+    let dragging = false, overDock = false, menuName = null;
+    let idleT = null, board = null, K = 1, W = 0, H = 0;
 
     const dur = () => { const d = pl.duration(); return d > 0 && isFinite(d) ? d : (opts.duration || 0); };
     const setProgress = (f) => { played.style.width = f * 100 + '%'; thumb.style.left = f * 100 + '%'; };
 
     // ---------- idle (auto-hide) ----------
     const setIdle = (v) => { ui.classList.toggle('idle', v); root.classList.toggle('np-idle', v); };
-    const goIdle = () => { if (pl.paused() || menuName || dragging || overDock || loading) return; setIdle(true); render(); };
+    const goIdle = () => { if (pl.paused() || menuName || dragging || overDock) return; setIdle(true); render(); };
     const wake = () => { setIdle(false); clearTimeout(idleT); idleT = setTimeout(goIdle, 2800); render(); };
     for (const ev of ['mousemove', 'pointerdown', 'touchstart', 'keydown']) on(root, ev, wake, { passive: true });
     on(root, 'mouseleave', () => { clearTimeout(idleT); idleT = setTimeout(goIdle, 700); });
@@ -109,13 +108,7 @@ window.GlassPlayer = (function () {
 
     // ---------- render (cheap, called often) ----------
     function render() {
-      const paused = pl.paused();
-      const wait = loading || buffering;
-      const idle = ui.classList.contains('idle');
-      ui.dataset.c = wait ? 'wait' : paused ? 'play' : 'pause';
-      ui.classList.toggle('show-center', wait || paused || !idle);
-      center.setAttribute('aria-label', paused ? 'Play' : 'Pause');
-      const want = paused ? 'play' : 'pause';
+      const want = pl.paused() ? 'play' : 'pause';
       if (playBtn.dataset.i !== want) { playBtn.replaceChildren(svg(want)); playBtn.dataset.i = want; }
     }
     function paint() {
@@ -135,7 +128,6 @@ window.GlassPlayer = (function () {
     // ---------- play / pause ----------
     const toggle = () => { try { if (pl.paused()) pl.play(); else pl.pause(); } catch { /* not ready */ } };
     on(playBtn, 'click', toggle);
-    on(center, 'click', toggle);
     on(backBtn, 'click', () => skip(-10));
     on(fwdBtn, 'click', () => skip(10));
     function skip(delta) {
@@ -146,14 +138,8 @@ window.GlassPlayer = (function () {
       wake();
     }
 
-    pl.on('waiting', () => { clearTimeout(bufT); bufT = setTimeout(() => { if (!pl.paused() && !pl.ended()) { buffering = true; render(); } }, 150); });
-    pl.on('playing', () => { clearTimeout(bufT); loading = buffering = false; wake(); });
-    pl.on('play', wake);
-    pl.on('pause', () => { clearTimeout(bufT); buffering = false; wake(); });
-    pl.on('ended', () => { clearTimeout(bufT); buffering = false; loading = false; wake(); });
-    // autoplay blocked (e.g. iPhone): stop showing the loader and offer the play button
-    const loadGuard = setTimeout(() => { if (loading && pl.paused()) { loading = false; wake(); } }, 8000);
-    cleanups.push(() => { clearTimeout(loadGuard); clearTimeout(bufT); clearTimeout(idleT); });
+    for (const ev of ['play', 'playing', 'pause', 'ended']) pl.on(ev, wake);
+    cleanups.push(() => clearTimeout(idleT));
 
     // ---------- scrub bar ----------
     const ratioAt = (x) => { const r = seek.getBoundingClientRect(); return clamp((x - r.left) / (r.width || 1)); };

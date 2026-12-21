@@ -1113,6 +1113,8 @@ function renderWatch(id) {
   const showCover = () => cover.classList.add('on');
   const hideCover = () => { clearTimeout(pauseTimer); cover.classList.remove('on'); };
   showCover();
+  // Autoplay blocked (e.g. iPhone): drop the cover so YouTube's own centre play button is visible
+  setTimeout(() => { if (curId === id && player && player.paused()) hideCover(); }, 4000);
 
   // Keep the whole picture visible: the iframe is oversized (to push YouTube's title/logo out of
   // view), so narrow it to the video's aspect ratio. Any leftover space is black side bars.

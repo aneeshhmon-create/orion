@@ -1,5 +1,5 @@
-/* Glass player skin (see player.js). Only the centre button, the dock and the menus take clicks;
-   the picture itself, and the YouTube iframe under it, never do. */
+/* Glass player skin (see player.js). Only the dock, the menus and a hole in the middle (YouTube's own
+   centre button) take clicks; the rest of the picture and the iframe's branding links never do. */
 .video-js.np-on .vjs-control-bar, .video-js.np-on .vjs-big-play-button { display: none !important; }
 .video-js.np-on.np-idle { cursor: none; }
 
@@ -19,41 +19,16 @@
 }
 .np.idle .np-scrim { opacity: 0; }
 
-/* ── centre button ── */
-.np-center {
-  position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; z-index: 1;
-  border-radius: 50%; display: grid; place-items: center; color: #fff; pointer-events: none;
-  background: radial-gradient(circle at 32% 24%, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08) 62%);
-  border: 1.5px solid rgba(255, 255, 255, .38);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .3);
-  opacity: 0; transform: scale(.8);
-  transition: opacity .25s ease, transform .3s cubic-bezier(.2, .9, .3, 1.3), background .2s, border-color .2s;
-}
-.np.show-center .np-center { opacity: 1; transform: none; pointer-events: auto; }
-.np.show-center[data-c="wait"] .np-center { pointer-events: none; }
-.np.show-center:not([data-c="wait"]) .np-center:hover {
-  transform: scale(1.07); border-color: rgba(233, 168, 255, .9);
-  background: radial-gradient(circle at 32% 24%, rgba(192, 132, 252, .95), rgba(126, 34, 206, .85) 70%);
-}
-.np-center .cg { position: absolute; width: 38px; height: 38px; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .25s cubic-bezier(.2, .9, .3, 1.3); filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .4)); }
-.np-center .cg-play { transform: translateX(2px) scale(.7); }
-.np-center .cg-wait { width: 46px; height: 46px; fill: #fff; stroke: none; overflow: visible; }
-.np-center .cg-wait circle { transform-box: fill-box; transform-origin: center; animation: np-pulse 1.25s ease-in-out infinite; }
-.np-center .cg-wait circle:nth-child(2) { fill: #d8b4fe; animation-delay: .19s; }
-.np-center .cg-wait circle:nth-child(3) { animation-delay: .38s; }
-.np[data-c="play"] .cg-play { opacity: 1; transform: translateX(2px); }
-.np[data-c="pause"] .cg-pause { opacity: 1; transform: none; }
-.np[data-c="wait"] .cg-wait { opacity: 1; transform: none; }
-.np-ring {
-  position: absolute; inset: -1.5px; border-radius: 50%; border: 2.5px solid transparent; opacity: 0;
-  border-top-color: var(--accent-hot); border-right-color: rgba(233, 168, 255, .3); animation: np-spin 1.1s linear infinite;
-}
-.np[data-c="wait"] .np-ring { opacity: 1; }
-@keyframes np-spin { to { transform: rotate(360deg); } }
-@keyframes np-pulse {
-  0%, 100% { opacity: .55; transform: scale(.8); }
-  45% { opacity: 1; transform: scale(1.3); filter: drop-shadow(0 0 8px rgba(192, 132, 252, .95)); }
+/* ── shield: blocks the iframe everywhere except a hole in the middle, where YouTube's own centre
+   button lives. (clip-path also clips hit-testing, so clicks in the hole fall through to the iframe.) ── */
+.np { --hole: 150px; }
+.video-js.np-on iframe { pointer-events: auto !important; }
+.np-shield {
+  position: absolute; inset: 0; pointer-events: auto;
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    calc(50% - var(--hole) / 2) calc(50% - var(--hole) / 2), calc(50% - var(--hole) / 2) calc(50% + var(--hole) / 2),
+    calc(50% + var(--hole) / 2) calc(50% + var(--hole) / 2), calc(50% + var(--hole) / 2) calc(50% - var(--hole) / 2),
+    calc(50% - var(--hole) / 2) calc(50% - var(--hole) / 2));
 }
 
 /* ── dock ── */
@@ -139,9 +114,7 @@
 
 @media (max-width: 700px) {
   .np-dock { left: 8px; right: 8px; bottom: 8px; padding: 6px 8px 4px; border-radius: 20px; }
-  .np-center { width: 68px; height: 68px; margin: -34px 0 0 -34px; }
-  .np-center .cg { width: 30px; height: 30px; }
-  .np-center .cg-wait { width: 38px; height: 38px; }
+  .np { --hole: 120px; }
   .np-b { width: 38px; height: 38px; }
   .np-play { width: 40px; height: 40px; }
   .np-time { padding: 0 6px; font-size: 13px; }
@@ -149,4 +122,4 @@
   .video-js.np-on .yt-subs { bottom: 100px; }
 }
 @media (hover: none) and (pointer: coarse) { .np-volw { display: none; } }
-@media (prefers-reduced-motion: reduce) { .np-ring, .np-center .cg-wait circle { animation: none !important; } .np *, .np { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .np *, .np { transition: none !important; } }
