@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "YT Curator",
+  "version": "1.0.0",
+  "description": "Search YouTube and add videos to your personal library.",
+  "permissions": [
+    "storage",
+    "https://yt.aneesh.site/*",
+    "http://localhost:8788/*"
+  ],
+  "sidebar_action": {
+    "default_title": "YT Curator",
+    "default_panel": "sidepanel.html",
+    "open_at_install": false
+  },
+  "commands": {
+    "_execute_sidebar_action": {
+      "suggested_key": { "default": "Alt+Y" },
+      "description": "Open YT Curator sidebar"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "yt-curator@aneesh.site",
+      "strict_min_version": "109.0"
+    }
+  }
+}
