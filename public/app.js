@@ -836,9 +836,8 @@ function attachSubtitles(pl, id) {
   }).catch(() => { sub.state = 'none'; changed(); });
 }
 
-// ---------- settings (gear) menu: playback speed + quality ----------
-const QUALITY_LABEL = { highres: '4K+', hd2160: '4K', hd1440: '1440p', hd1080: '1080p', hd720: '720p',
-  large: '480p', medium: '360p', small: '240p', tiny: '144p' };
+// ---------- settings (gear) menu: playback speed + subtitles ----------
+// (No quality picker: YouTube's embed ignores quality requests; it chooses by iframe size.)
 
 function registerSettingsButton() {
   if (videojs.getComponent('YtSettingsButton')) return;
@@ -848,10 +847,7 @@ function registerSettingsButton() {
     constructor(pl, options) {
       super(pl, options);
       this.controlText('Settings');
-      this.view = 'root';      // 'root' | 'speed' | 'quality' | 'subs'
-      this.chosenQ = null;     // quality in force (null = Auto)
-      this.userChose = false;  // true once the viewer picks something themselves
-      this.bestDone = false;
+      this.view = 'root';      // 'root' | 'speed' | 'subs'
       this.panel = null;
       this.onDocClick = (ev) => {
         if (this.panel && !this.panel.contains(ev.target) && !this.el().contains(ev.target)) this.close();
@@ -862,52 +858,6 @@ function registerSettingsButton() {
     buildCSSClass() { return 'vjs-icon-cog vjs-settings-btn ' + super.buildCSSClass(); }
     handleClick() { if (this.panel) this.close(); else this.open(); }
     dispose() { this.close(); super.dispose(); }
-
-    yt() {
-      try { return this.player().tech({ IWillNotUseThisInPlugins: true }).ytPlayer || null; } catch { return null; }
-    }
-    levels() {
-      const yt = this.yt();
-      try {
-        return ((yt && yt.getAvailableQualityLevels && yt.getAvailableQualityLevels()) || []).filter((q) => QUALITY_LABEL[q]);
-      } catch { return []; }
-    }
-    actual() {
-      const yt = this.yt();
-      try { return (yt && yt.getPlaybackQuality && yt.getPlaybackQuality()) || null; } catch { return null; }
-    }
-    qualityValue() {
-      const act = this.actual();
-      const nice = act && QUALITY_LABEL[act];
-      if (this.chosenQ) return nice || QUALITY_LABEL[this.chosenQ] || '';
-      return nice ? `Auto (${nice})` : 'Auto';
-    }
-    // Ask for the best resolution this video offers, once, unless the viewer already chose.
-    autoBest() {
-      if (this.userChose || this.bestDone) return true;
-      const lv = this.levels();
-      if (!lv.length) return false;
-      this.bestDone = true;
-      this.pickQuality(lv[0]);
-      return true;
-    }
-    pickQuality(q) {
-      const yt = this.yt();
-      try {
-        if (yt) {
-          if (q) {
-            if (yt.setPlaybackQualityRange) yt.setPlaybackQualityRange(q, q);
-            if (yt.setPlaybackQuality) yt.setPlaybackQuality(q);
-          } else {
-            if (yt.setPlaybackQualityRange) yt.setPlaybackQualityRange('tiny', 'highres');
-            if (yt.setPlaybackQuality) yt.setPlaybackQuality('default');
-          }
-        }
-      } catch { /* quality api unavailable */ }
-      this.chosenQ = q;
-      // YouTube applies the change a moment later; refresh the label if the menu is still open
-      setTimeout(() => { if (this.panel && this.view === 'root') this.render(); }, 1500);
-    }
 
     open() {
       this.view = 'root';
@@ -961,12 +911,6 @@ function registerSettingsButton() {
         (pl.playbackRates() || [0.5, 1, 1.5, 2]).forEach((r) => {
           rows.push(this.row(r === 1 ? 'Normal' : r + 'x', '', () => { pl.playbackRate(r); toRoot(); }, { on: r === cur }));
         });
-      } else if (this.view === 'quality') {
-        rows.push(this.row('Quality', '', toRoot, { head: true }));
-        rows.push(this.row('Auto', '', () => { this.userChose = true; this.pickQuality(null); toRoot(); }, { on: !this.chosenQ }));
-        this.levels().forEach((q) => {
-          rows.push(this.row(QUALITY_LABEL[q], '', () => { this.userChose = true; this.pickQuality(q); toRoot(); }, { on: this.chosenQ === q }));
-        });
       } else if (this.view === 'subs') {
         const sub = pl.ytSubs;
         rows.push(this.row('Subtitles', '', toRoot, { head: true }));
@@ -979,7 +923,6 @@ function registerSettingsButton() {
       } else {
         const rate = pl.playbackRate();
         rows.push(this.row('Playback speed', rate === 1 ? 'Normal' : rate + 'x', () => { this.view = 'speed'; this.render(); }, { chev: true }));
-        rows.push(this.row('Quality', this.qualityValue(), () => { this.view = 'quality'; this.render(); }, { chev: true }));
         const sub = pl.ytSubs;
         if (sub) {
           const val = sub.loading ? '…' : sub.active ? sub.active.label.replace(/\s*\(auto-generated\)/i, ' (auto)') : sub.state === 'none' ? 'Unavailable' : sub.state === 'loading' ? '…' : 'Off';
@@ -1245,14 +1188,6 @@ function renderWatch(id) {
 
     player.on('playing', () => {
       hideCover();
-      // Quality levels only appear once playback starts; retry for a few seconds.
-      const sb = player.controlBar && player.controlBar.getChild('YtSettingsButton');
-      if (sb && !sb.bestDone) {
-        let tries = 0;
-        const iv = player.setInterval(() => {
-          if (sb.autoBest() || ++tries > 12) player.clearInterval(iv);
-        }, 1000);
-      }
     });
 
     player.on('play', () => {
