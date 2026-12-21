@@ -279,7 +279,7 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 .playerwrap .video-js { position: absolute; inset: 0; width: 100% !important; height: 100% !important; font-size: 16px; }
 .video-js .vjs-control-bar {
   display: flex; align-items: center; height: 84px; padding: 26px 14px 0; z-index: 4; font-size: 17px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, .82) 60%, rgba(0, 0, 0, .92));
+  background: linear-gradient(180deg, rgba(8, 5, 18, 0), rgba(8, 5, 18, .55) 38%, rgba(8, 5, 18, .88));
 }
 .video-js .vjs-button { width: 52px; height: 52px; line-height: 52px; }
 .video-js .vjs-button > .vjs-icon-placeholder::before { font-size: 28px; line-height: 52px; }
@@ -330,13 +330,13 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 }
 .yt-cover.on { opacity: 1; }
 
-/* Skip 10s buttons */
+/* Skip 10s buttons: round arrow with "10" inside (icons drawn as masks so they take the text colour) */
 .vjs-skip-btn .vjs-icon-placeholder::before {
-  font-family: system-ui, sans-serif; font-weight: 700;
-  font-size: 30px; line-height: 52px; white-space: nowrap;
+  content: ""; display: block; width: 30px; height: 30px; margin: 11px auto; line-height: 1; background: currentColor;
+  -webkit-mask: var(--skip-icon) center / contain no-repeat; mask: var(--skip-icon) center / contain no-repeat;
 }
-.vjs-skip-back .vjs-icon-placeholder::before { content: '\21BA'; }
-.vjs-skip-fwd .vjs-icon-placeholder::before { content: '\21BB'; }
+.vjs-skip-fwd { --skip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M17.14 6.87A8 8 0 1 1 12 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M12 1.6l4.2 3.4-4.2 3.4z'/%3E%3Ctext x='12' y='16.4' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='7.6'%3E10%3C/text%3E%3C/svg%3E"); }
+.vjs-skip-back { --skip-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.86 6.87A8 8 0 1 0 12 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M12 1.6l-4.2 3.4 4.2 3.4z'/%3E%3Ctext x='12' y='16.4' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='7.6'%3E10%3C/text%3E%3C/svg%3E"); }
 .video-js .vjs-skip-btn { width: 52px; }
 
 /* Hide Video.js's own loading spinner (YouTube shows its own) */
@@ -385,6 +385,38 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
   .yt-settings { min-width: 190px; font-size: 15px; }
   .yt-set-row { padding: 10px 12px; }
 }
+
+/* Centre stage: frosted disc with the loader / play / pause symbol */
+.yt-stage { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+.yt-stage .disc {
+  position: relative; width: 92px; height: 92px; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; cursor: pointer; border: 1px solid rgba(255, 255, 255, .2);
+  background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, .16), rgba(24, 18, 44, .62) 62%);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, .55), 0 0 0 6px rgba(168, 85, 247, .12), inset 0 1px 0 rgba(255, 255, 255, .22);
+  opacity: 0; transform: scale(.82); pointer-events: none;
+  transition: opacity .2s ease, transform .28s cubic-bezier(.2, .9, .3, 1.25);
+}
+.yt-stage .g { position: absolute; width: 38px; height: 38px; fill: #fff; opacity: 0; transform: scale(.7); transition: opacity .15s, transform .25s cubic-bezier(.2, .9, .3, 1.25); filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .45)); }
+.yt-stage .g-load { width: 48px; height: 48px; overflow: visible; }
+.yt-stage .g-load circle { transform-box: fill-box; transform-origin: center; animation: orion-dot-pulse 1.25s ease-in-out infinite; }
+.yt-stage .g-load circle:nth-child(2) { fill: #d8b4fe; animation-delay: .19s; }
+.yt-stage .g-load circle:nth-child(3) { animation-delay: .38s; }
+.yt-stage .g-play { transform: translateX(2px) scale(.7); }
+.yt-stage .ring { position: absolute; inset: -1px; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--accent-hot); border-right-color: rgba(233, 168, 255, .35); opacity: 0; animation: spin 1.1s linear infinite; }
+
+.yt-stage[data-s="loading"] .disc, .yt-stage[data-s="buffer"] .disc,
+.yt-stage[data-s="paused"] .disc, .yt-stage[data-s="flash"] .disc { opacity: 1; transform: none; }
+.yt-stage[data-s="loading"] .g-load, .yt-stage[data-s="buffer"] .g-load,
+.yt-stage[data-s="paused"] .g-play, .yt-stage[data-s="flash"] .g-pause { opacity: 1; transform: none; }
+.yt-stage[data-s="paused"] .g-play { transform: translateX(2px); }
+.yt-stage[data-s="loading"] .ring, .yt-stage[data-s="buffer"] .ring { opacity: 1; }
+.yt-stage[data-s="paused"] .disc { pointer-events: auto; }
+.yt-stage[data-s="paused"] .disc:hover { transform: scale(1.06); }
+.yt-stage[data-s="flash"] .disc { animation: stage-flash .65s ease-out forwards; }
+@keyframes stage-flash { 0% { opacity: 1; transform: scale(.9); } 35% { opacity: 1; transform: scale(1.04); } 100% { opacity: 0; transform: scale(1.22); } }
+@media (max-width: 700px) { .yt-stage .disc { width: 72px; height: 72px; } .yt-stage .g { width: 30px; height: 30px; } .yt-stage .g-load { width: 38px; height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .yt-stage .ring, .yt-stage .g-load circle, .yt-stage .disc { animation: none !important; transition: none; } }
 
 /* Seek preview: frame + time above the progress bar (replaces Video.js' own time tooltips) */
 .video-js .vjs-progress-control .vjs-time-tooltip, .video-js .vjs-progress-control .vjs-mouse-display { display: none !important; }
