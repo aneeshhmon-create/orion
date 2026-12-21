@@ -822,7 +822,7 @@ function attachSubtitles(pl, id) {
 
   api('/subs?id=' + id).then((d) => {
     if (pl.isDisposed && pl.isDisposed()) return;
-    try { attachSeekPreview(pl, d && d.board); } catch { /* preview is optional */ }
+    try { if (pl.np) pl.np.setBoard(d && d.board); else attachSeekPreview(pl, d && d.board); } catch { /* preview is optional */ }
     sub.tracks = (d && d.tracks) || [];
     sub.state = sub.tracks.length ? 'ready' : 'none';
     changed();
@@ -1071,10 +1071,14 @@ function renderWatch(id) {
   registerSettingsButton();
   patchSeekBarNoPause();
 
+  // Which control skin: the new glass one (player.js) or the old Video.js one.
+  // Switch back with  localStorage.setItem('yt_player', 'classic')  in the browser console.
+  const GLASS = typeof GlassPlayer !== 'undefined' && localStorage.getItem('yt_player') !== 'classic';
+
   player = videojs('vjs-player', {
     techOrder: ['youtube'],
     sources: [{ type: 'video/youtube', src: 'https://www.youtube.com/watch?v=' + id }],
-    controls: true,
+    controls: !GLASS,                // GLASS: the page draws its own controls (player.js)
     bigPlayButton: false,
     autoplay: true,
     fluid: false,
@@ -1082,7 +1086,7 @@ function renderWatch(id) {
     playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
     // ytControls: 0 hides YouTube's own player UI so only the Video.js controls show.
     youtube: { ytControls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0 },
-    controlBar: {
+    controlBar: GLASS ? false : {
       children: [
         'currentTimeDisplay', 'timeDivider', 'durationDisplay',
         'SkipBackButton', 'playToggle', 'SkipFwdButton', 'volumePanel',
@@ -1094,30 +1098,13 @@ function renderWatch(id) {
   });
 
   attachSubtitles(player, id);
+  if (GLASS) player.np = GlassPlayer.attach(player, { duration: v.duration });
 
   // Opaque cover (video thumbnail) shown until the first frame plays, so YouTube's
   // title bar is never visible while loading.
   const cover = h('div', { class: 'yt-cover',
     style: `background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)` });
   player.el().appendChild(cover);
-
-  // Click / tap on the picture toggles play and pause. The YouTube iframe itself stays unclickable
-  // (pointer-events: none), so its title and logo links can't be hit; this transparent layer takes the
-  // click instead. On touch screens a tap while the controls are hidden just brings them back.
-  const tap = h('div', { class: 'yt-tap' });
-  player.el().appendChild(tap);
-  let tapSkip = false;
-  tap.addEventListener('pointerdown', (e) => {
-    const sb = player.controlBar && player.controlBar.getChild('YtSettingsButton');
-    const menuOpen = !!(sb && sb.panel);                       // that click only closes the menu
-    const hidden = e.pointerType === 'touch' && player.userActive() === false;
-    tapSkip = menuOpen || hidden;
-    if (hidden && !menuOpen) player.userActive(true);
-  });
-  tap.addEventListener('click', () => {
-    if (tapSkip) { tapSkip = false; return; }
-    try { if (player.paused()) player.play(); else player.pause(); } catch { /* not ready */ }
-  });
 
   // false = a paused video keeps showing its current frame (readable). Set to true to
   // hide YouTube's paused-state "more videos" panel behind the thumbnail instead.
