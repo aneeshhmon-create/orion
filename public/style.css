@@ -322,6 +322,15 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
   height: calc(100% + var(--crop) * 2) !important;
   border: 0; pointer-events: none !important;
 }
+/* High-quality mode (set from JS, see fitFrame): the iframe is laid out 1/--S times bigger so YouTube serves a
+   higher resolution, then scaled back down around its centre. Same box as above once scaled. */
+.video-js.hq iframe {
+  width: calc(var(--fw) / var(--S)) !important;
+  height: calc((100% + var(--crop) * 2) / var(--S)) !important;
+  left: calc(50% - var(--fw) / var(--S) / 2) !important;
+  top: calc(50% - (100% + var(--crop) * 2) / var(--S) / 2) !important;
+  transform: scale(var(--S)); transform-origin: center;
+}
 .vjs-youtube .vjs-iframe-blocker { display: none !important; }
 .yt-cover {
   position: absolute; inset: 0; z-index: 1; pointer-events: none;
