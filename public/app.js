@@ -1118,9 +1118,8 @@ function renderWatch(id) {
 
   // Keep the whole picture visible: the iframe is oversized (to push YouTube's title/logo out of
   // view), so narrow it to the video's aspect ratio. Any leftover space is black side bars.
-  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const HQ_ON = localStorage.getItem('yt_hq') !== 'off';
-  const HQ_WIDTH = IOS ? 1920 : 3840;    // iOS Safari tops out around 1080p and has tighter memory
+  const HQ_WIDTH = 1920;                 // 1080p ceiling: steadier playback and a quicker recovery after a seek than 4K
   let aspect = 16 / 9;
   const fitFrame = () => {
     const el = player && player.el();
@@ -1130,7 +1129,7 @@ function renderWatch(id) {
     const fw = Math.round(Math.min(W, aspect * H));
     el.style.setProperty('--fw', fw + 'px');
     // Highest quality: YouTube's embed picks its resolution from the iframe's size, and a quality request
-    // is ignored. So lay the iframe out at HQ_WIDTH wide (about 1080p / 4K worth of pixels) and shrink it back
+    // is ignored. So lay the iframe out at HQ_WIDTH wide (1080p worth of pixels) and shrink it back
     // to the real size with a CSS scale (see .hq in style.css). Turn off: localStorage.setItem('yt_hq','off')
     const S = fw / HQ_WIDTH;
     if (HQ_ON && S > 0 && S < 1) { el.style.setProperty('--S', S); el.classList.add('hq'); }
