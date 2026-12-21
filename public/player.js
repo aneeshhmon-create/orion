@@ -101,7 +101,14 @@ window.GlassPlayer = (function () {
     const setIdle = (v) => { ui.classList.toggle('idle', v); root.classList.toggle('np-idle', v); };
     const goIdle = () => { if (pl.paused() || menuName || dragging || overDock) return; setIdle(true); render(); };
     const wake = () => { setIdle(false); clearTimeout(idleT); idleT = setTimeout(goIdle, 2800); render(); };
-    for (const ev of ['mousemove', 'pointerdown', 'touchstart', 'keydown']) on(root, ev, wake, { passive: true });
+    // A tap that merely REVEALS the hidden dock must not also press whatever button ends up under the finger:
+    // the browser sends the click after touchend, by which time the dock is visible and would catch it.
+    let wokeAt = 0;
+    const wakeByTouch = () => { if (ui.classList.contains('idle')) wokeAt = Date.now(); wake(); };
+    on(root, 'pointerdown', (e) => { if (e.pointerType === 'touch') wakeByTouch(); else wake(); }, { passive: true });
+    on(root, 'touchstart', wakeByTouch, { passive: true });
+    for (const ev of ['mousemove', 'keydown']) on(root, ev, wake, { passive: true });
+    on(ui, 'click', (e) => { if (Date.now() - wokeAt < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
     on(root, 'mouseleave', () => { clearTimeout(idleT); idleT = setTimeout(goIdle, 700); });
     on(dock, 'pointerenter', () => { overDock = true; });
     on(dock, 'pointerleave', () => { overDock = false; wake(); });

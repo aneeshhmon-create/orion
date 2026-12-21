@@ -10,6 +10,9 @@
 :where(.np) button { all: unset; box-sizing: border-box; cursor: pointer; }  /* :where keeps this reset weaker than the classes below */
 .np button:focus-visible, .np input:focus-visible { outline: 2px solid var(--accent-hot); outline-offset: 2px; }
 .np-i { width: 24px; height: 24px; display: block; }
+.np { touch-action: manipulation; }
+/* icons are centred by absolute positioning: iOS Safari ignores display:grid / place-items on <button> */
+.np-b .np-i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
 /* bottom shade so the dock reads on bright pictures */
 .np-scrim {
@@ -61,12 +64,12 @@
 
 .np-row { display: flex; align-items: center; gap: 2px; }
 .np-spacer { flex: 1; }
-.np-b { position: relative; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: background .15s, transform .15s; }
-.np-b:hover { background: rgba(255, 255, 255, .15); }
+.np-b { position: relative; display: block; flex: none; width: 42px; height: 42px; border-radius: 50%; color: #fff; transition: background .15s, transform .15s; }
+@media (hover: hover) { .np-b:hover { background: rgba(255, 255, 255, .15); } }
 .np-b:active { transform: scale(.92); }
 .np-skip .np-i { width: 27px; height: 27px; }
 .np-play { width: 44px; height: 44px; margin-right: 4px; background: #fff; color: #1a1030; }
-.np-play:hover { background: #f1e3ff; transform: scale(1.06); }
+@media (hover: hover) { .np-play:hover { background: #f1e3ff; transform: scale(1.06); } }
 .np-play .np-i { width: 24px; height: 24px; }
 .np-cc.on { color: var(--accent-hot); }
 .np-cc.on::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-hot); }
@@ -74,10 +77,11 @@
 .np-time { font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; padding: 0 12px; white-space: nowrap; }
 .np-time b { color: rgba(255, 255, 255, .58); font-weight: 600; }
 .np-chip {
-  height: 32px; min-width: 50px; padding: 0 12px; margin: 0 4px; border-radius: 99px; display: grid; place-items: center;
-  font: 700 14px/1 var(--font); background: rgba(255, 255, 255, .12); transition: background .15s;
+  display: block; flex: none; height: 32px; min-width: 50px; padding: 0 12px; margin: 0 4px; border-radius: 99px; text-align: center;
+  font: 700 14px/32px var(--font); background: rgba(255, 255, 255, .12); transition: background .15s;
 }
-.np-chip:hover { background: rgba(255, 255, 255, .22); }
+.np .np-chip { font: 700 14px/32px var(--font); }  /* Video.js' `.video-js button` rules would otherwise win the line-height */
+@media (hover: hover) { .np-chip:hover { background: rgba(255, 255, 255, .22); } }
 
 /* volume: slider unfolds on hover */
 .np-volw { display: flex; align-items: center; }
@@ -100,11 +104,12 @@
 }
 .np-menu.on { opacity: 1; transform: none; pointer-events: auto; }
 .np-mi { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 14px; border-radius: 11px; font: 500 15px/1.2 var(--font); white-space: nowrap; cursor: pointer; }
-.np-mi:hover, .np-mi:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }
+.np-mi:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }
+@media (hover: hover) { .np-mi:hover { background: rgba(255, 255, 255, .1); } }
 .np-mi.head { cursor: default; font-weight: 800; color: rgba(255, 255, 255, .55); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding-bottom: 8px; }
-.np-mi.head:hover { background: none; }
+.np-mi.head, .np-mi.head:hover { background: none; }
 .np-mi.dim { color: rgba(255, 255, 255, .5); cursor: default; }
-.np-mi.dim:hover { background: none; }
+.np-mi.dim, .np-mi.dim:hover { background: none; }
 .np-mi.on { color: var(--accent-hot); font-weight: 700; }
 .np-mv { color: rgba(255, 255, 255, .55); }
 
