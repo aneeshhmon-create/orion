@@ -1272,7 +1272,7 @@ function searchRow(v, say) {
         bits.map((b) => h('span', {}, b)))),
     btn);
 
-  const setIn = () => { btn.className = ''; btn.disabled = true; btn.replaceChildren(ico('check'), 'In library'); };
+  const setIn = () => { li.classList.add('is-added'); btn.className = ''; btn.disabled = true; btn.replaceChildren(ico('check'), 'In library'); };
   if (isPlaylist ? (v.in_library || S.playlists.some((p) => p.id === v.id)) : (v.in_library || findVideo(v.id))) { setIn(); return li; }
 
   btn.textContent = isPlaylist ? 'Add all' : 'Add';
@@ -1282,12 +1282,12 @@ function searchRow(v, say) {
     try {
       if (isPlaylist) {
         const r = await api('/add-playlist', { method: 'POST', body: JSON.stringify({ playlistId: v.id, tags: [] }) });
-        btn.className = ''; btn.replaceChildren(ico('check'), `${r.added} added`);
+        li.classList.add('is-added'); btn.className = ''; btn.replaceChildren(ico('check'), `${r.added} added`);
         say(`Added ${r.added} of ${r.total} videos (${r.skipped} skipped).`, 'ok');
       } else {
         await api('/add', { method: 'POST', body: JSON.stringify({ id: v.id, title: v.title, channel: v.channel, duration: v.duration, tags: [] }) });
         v.in_library = true;
-        btn.className = ''; btn.replaceChildren(ico('check'), 'Added');
+        li.classList.add('is-added'); btn.className = ''; btn.replaceChildren(ico('check'), 'Added');
         say('');
       }
       loadAll().catch(() => {});            // keep the library in sync
@@ -1369,7 +1369,7 @@ async function renderChannel(ref) {
   stopPlayer();
   document.title = 'Channel · Orion';
   const msg = h('p', { class: 'msg' });
-  const list = h('div', { class: 'list' });
+  const list = h('div', { class: 'list chan-list' });   // chan-list: greyscale thumbnails, except what is already in the library
   const title = h('h1', { class: 'page-title' }, '');
   const sub = h('div', { class: 'page-sub' }, '');
   const say = (t, kind) => { msg.textContent = t || ''; msg.className = 'msg' + (kind ? ' ' + kind : ''); };

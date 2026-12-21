@@ -763,6 +763,18 @@ html.resizing { cursor: col-resize; user-select: none; }
   filter: none !important;
 }
 
+/* Channel pages: greyscale like search results, except videos/playlists already in the library (.is-added).
+   Hovering or focusing a card shows it in colour. */
+.chan-list .item:not(.is-added) .thumb img {
+  filter: grayscale(1) brightness(.8) contrast(1.05) !important;
+  transition: filter 280ms ease;
+}
+.chan-list .item:not(.is-added):hover .thumb img,
+.chan-list .item:not(.is-added):focus-within .thumb img,
+.chan-list .item:not(.is-added):focus-visible .thumb img {
+  filter: none !important;
+}
+
 /* A standalone video should not inherit the expansive playlist theatre layout. */
 @media screen and (min-width: 1001px) {
   html.theatre .watch-layout:not(.has-pl) {
@@ -779,7 +791,7 @@ html.resizing { cursor: col-resize; user-select: none; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .search-results-view .list .item .thumb img { transition: none; }
+  .search-results-view .list .item .thumb img, .chan-list .item .thumb img { transition: none; }
 }
 
 /* ── mobile top bar: search visible again, plus a clear (X) button in the search box ── */
