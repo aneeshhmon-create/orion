@@ -312,7 +312,7 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
    1. The YouTube iframe never receives the mouse, so its hover UI can't appear.
    2. It is made taller than the player and the extra top/bottom bands are
       clipped; the title bar and logo live in those bands.
-   3. Tapping the video does nothing; play/pause is only via the buttons. */
+   3. Clicks on the picture are caught by a transparent .yt-tap layer (play/pause), never by YouTube. */
 .video-js { overflow: hidden; --crop: 25%; }
 .video-js iframe {
   position: absolute !important;
@@ -329,6 +329,8 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
   opacity: 0; transition: opacity .12s;
 }
 .yt-cover.on { opacity: 1; }
+/* Click layer over the picture (above the cover, below subtitles and the control bar) */
+.yt-tap { position: absolute; inset: 0; z-index: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* Skip 10s buttons */
 .vjs-skip-btn .vjs-icon-placeholder::before {

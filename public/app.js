@@ -1101,6 +1101,24 @@ function renderWatch(id) {
     style: `background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)` });
   player.el().appendChild(cover);
 
+  // Click / tap on the picture toggles play and pause. The YouTube iframe itself stays unclickable
+  // (pointer-events: none), so its title and logo links can't be hit; this transparent layer takes the
+  // click instead. On touch screens a tap while the controls are hidden just brings them back.
+  const tap = h('div', { class: 'yt-tap' });
+  player.el().appendChild(tap);
+  let tapSkip = false;
+  tap.addEventListener('pointerdown', (e) => {
+    const sb = player.controlBar && player.controlBar.getChild('YtSettingsButton');
+    const menuOpen = !!(sb && sb.panel);                       // that click only closes the menu
+    const hidden = e.pointerType === 'touch' && player.userActive() === false;
+    tapSkip = menuOpen || hidden;
+    if (hidden && !menuOpen) player.userActive(true);
+  });
+  tap.addEventListener('click', () => {
+    if (tapSkip) { tapSkip = false; return; }
+    try { if (player.paused()) player.play(); else player.pause(); } catch { /* not ready */ }
+  });
+
   // false = a paused video keeps showing its current frame (readable). Set to true to
   // hide YouTube's paused-state "more videos" panel behind the thumbnail instead.
   const COVER_ON_PAUSE = false;
