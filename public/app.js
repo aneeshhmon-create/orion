@@ -706,46 +706,6 @@ function registerSkipButtons() {
   videojs.registerComponent('SkipFwdButton', make(10, 'vjs-skip-fwd', 'Forward 10 seconds'));
 }
 
-// ---------- centre stage: play / pause / buffering symbol ----------
-// A frosted disc in the middle of the player. It shows the Orion stars while loading or buffering, a play
-// triangle while paused, and a quick pause mark when playback resumes. It also sits on top of (and blurs)
-// YouTube's own centre spinner, which can't be removed from inside the iframe.
-function attachStage(pl) {
-  const svg = (cls, inner, vb = '0 0 32 32') => {
-    const t = document.createElement('template');
-    t.innerHTML = `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
-    return t.content.firstChild;
-  };
-  const stage = h('div', { class: 'yt-stage', 'data-s': 'loading' },
-    h('button', { class: 'disc', type: 'button', tabindex: '-1', 'aria-label': 'Play', onclick: () => { try { pl.play(); } catch { /* not ready */ } } },
-      h('span', { class: 'ring' }),
-      svg('g g-load', '<circle cx="6.5" cy="23.5" r="3"/><circle class="hot" cx="16" cy="16" r="3.9"/><circle cx="25.5" cy="8.5" r="3"/>'),
-      svg('g g-play', '<path d="M11 7.4v17.2a1 1 0 0 0 1.5.86l14-8.6a1 1 0 0 0 0-1.72l-14-8.6A1 1 0 0 0 11 7.4z"/>'),
-      svg('g g-pause', '<rect x="9" y="7" width="4.6" height="18" rx="1.6"/><rect x="18.4" y="7" width="4.6" height="18" rx="1.6"/>')));
-  pl.el().appendChild(stage);
-
-  let state = 'loading', bufTimer = null, flashTimer = null;
-  const set = (v) => { state = v; stage.dataset.s = v; };
-  const clear = () => { clearTimeout(bufTimer); clearTimeout(flashTimer); };
-
-  pl.on('waiting', () => {                        // brief stalls (<150 ms) show nothing
-    clearTimeout(bufTimer);
-    bufTimer = setTimeout(() => { if (!pl.paused() && !pl.ended()) set('buffer'); }, 150);
-  });
-  pl.on('playing', () => {
-    clear();
-    if (state === 'paused') {                     // resumed: pop a pause mark, then fade it out
-      set('flash');
-      flashTimer = setTimeout(() => { if (state === 'flash') set('off'); }, 650);
-    } else set('off');
-  });
-  pl.on('pause', () => { clear(); if (!pl.ended()) set('paused'); });
-  pl.on('ended', () => { clear(); set('off'); });
-  pl.on('dispose', clear);
-  // Autoplay blocked (e.g. iPhone): the video never starts, so offer the play button instead of a spinner
-  setTimeout(() => { if (state === 'loading' && pl.paused && pl.paused()) set('paused'); }, 8000);
-}
-
 // ---------- seek preview ----------
 // Hovering (or dragging) the progress bar shows the frame at that spot, cut from YouTube's storyboard
 // sprite sheets (board comes from /api/subs). The sheets are public images, so they load directly.
@@ -1134,7 +1094,6 @@ function renderWatch(id) {
   });
 
   attachSubtitles(player, id);
-  attachStage(player);
 
   // Opaque cover (video thumbnail) shown until the first frame plays, so YouTube's
   // title bar is never visible while loading.
