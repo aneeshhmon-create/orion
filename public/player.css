@@ -40,7 +40,6 @@
   background: rgba(20, 14, 40, .6); border: 1px solid rgba(255, 255, 255, .13);
   -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
   box-shadow: 0 20px 56px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .14);
-  transition: opacity .3s, transform .3s;
 }
 .np.idle .np-dock { opacity: 0; transform: translateY(12px); pointer-events: none; }
 
@@ -114,8 +113,13 @@
 .np-mv { color: rgba(255, 255, 255, .55); }
 
 /* subtitles ride above the dock, and drop down when it hides */
-.video-js.np-on .yt-subs { bottom: 118px; z-index: 5; }  /* above the dock's shade, so lines are not dimmed */
-.video-js.np-on.np-idle .yt-subs { bottom: 28px; }
+/* Doubled .np-on so these beat Video.js' own `.vjs-user-inactive.vjs-playing .yt-subs` rule, whose timing differs from
+   the dock's. Order of movement, so lines never overlap the dock: showing = subtitles rise first, then the dock
+   fades in; hiding = the dock fades out first, then the subtitles drop. */
+.video-js.np-on.np-on .yt-subs { bottom: 118px; z-index: 5; transition: bottom .2s ease 0s; }  /* z-index: above the dock's shade, so lines are not dimmed */
+.video-js.np-on.np-on.np-idle .yt-subs { bottom: 28px; transition: bottom .2s ease .24s; }
+.np-dock { transition: opacity .25s ease, transform .25s ease; }
+.np:not(.idle) .np-dock { transition-delay: .12s; }
 
 @media (max-width: 700px) {
   .np-dock { left: 8px; right: 8px; bottom: 8px; padding: 6px 8px 4px; border-radius: 20px; }
@@ -124,7 +128,7 @@
   .np-play { width: 40px; height: 40px; }
   .np-time { padding: 0 6px; font-size: 13px; }
   .np-menu { right: 14px; bottom: 100px; }
-  .video-js.np-on .yt-subs { bottom: 100px; }
+  .video-js.np-on.np-on .yt-subs { bottom: 100px; }
 }
 @media (hover: none) and (pointer: coarse) { .np-volw { display: none; } }
 @media (prefers-reduced-motion: reduce) { .np *, .np { transition: none !important; } }
