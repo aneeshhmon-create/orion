@@ -600,7 +600,10 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
   /* names arrive one by one, top to bottom, each sliding in from the left; closing is a plain quick fade */
   .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .lock { --i: 4; }
-  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s; }
+  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s, text-shadow .25s; }
+  /* hover glow on the name (and a touch on the icon) */
+  .tabs a:hover span, .lock:hover span { text-shadow: 0 0 6px rgba(214,196,255,.95), 0 0 16px rgba(167,139,250,.85), 0 0 30px rgba(139,92,246,.6), 0 1px 2px #000; }
+  .tabs a:hover svg, .lock:hover .ico { filter: drop-shadow(0 0 7px rgba(167,139,250,.9)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .rail.open :is(.tabs span, .lock span) { opacity: 1; animation: dock-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 75ms + 70ms); }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
