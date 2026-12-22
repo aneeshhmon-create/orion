@@ -260,6 +260,12 @@ function renderLibrary() {
 
   const filter = h('input', { class: 'filter', type: 'search', placeholder: 'Filter queue', value: S.q, 'aria-label': 'Filter queue' });
   filter.addEventListener('input', () => { S.q = filter.value; draw(); });
+  // a lens that opens into the filter box; it folds back up when left empty
+  const lens = h('button', { type: 'button', class: 'fs-lens', 'aria-label': 'Filter queue' }, svgIcon('', '', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'));
+  const fwrap = h('div', { class: 'fsearch' + (S.q ? ' open' : '') }, lens, filter);
+  lens.addEventListener('click', () => { fwrap.classList.add('open'); filter.focus(); });
+  filter.addEventListener('blur', () => { if (!filter.value) fwrap.classList.remove('open'); });
+  filter.addEventListener('keydown', (e) => { if (e.key === 'Escape') { filter.value = ''; S.q = ''; draw(); filter.blur(); } });
 
   const allTags = [...new Set([...S.videos, ...S.playlists].flatMap((v) => v.tags || []))].sort();
   const tagRow = allTags.length
@@ -287,7 +293,7 @@ function renderLibrary() {
   }
 
   $app.replaceChildren(
-    h('div', { class: 'page-head' }, filter),
+    h('div', { class: 'page-head' }, fwrap),
     ...(tagRow ? [tagRow] : []), body);
   draw();
 }
@@ -1387,13 +1393,13 @@ function searchRow(v, say) {
 function searchPage() {
   let page = $app.querySelector(':scope > .search-page');
   if (page) return page;
-  const input = h('input', { id: 'topq', type: 'search', placeholder: 'Search YouTube', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Search YouTube' });
+  const input = h('input', { id: 'topq', type: 'search', placeholder: 'Search Orion', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Search Orion' });
   const clear = h('button', { type: 'button', class: 'sp-clear', 'aria-label': 'Clear search' },
     svgIcon('M6 6l12 12M18 6L6 18'));
   const form = h('form', { class: 'sp-form', role: 'search' },
     svgIcon('', 'sp-lens', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'), input, clear);
   const box = h('div', { class: 'sp-results' });
-  page = h('div', { class: 'search-page' }, h('h1', { class: 'page-title' }, 'Search'), form, box);
+  page = h('div', { class: 'search-page' }, form, box);
   const sync = () => form.classList.toggle('has-text', input.value.length > 0);
   input.addEventListener('input', sync);
   clear.addEventListener('click', () => { input.value = ''; sync(); input.focus(); });
@@ -1425,7 +1431,7 @@ async function renderSearch(q) {
   const box = page._box;
   if (document.activeElement !== page._input) page._input.value = q;
   page._sync();
-  if (!q) { box.replaceChildren(h('p', { class: 'sp-hint' }, 'Find a video, channel or playlist.')); page._input.focus(); return; }
+  if (!q) { box.replaceChildren(); page._input.focus(); return; }
 
   const cached = S.lastSearch && S.lastSearch.q === q ? S.lastSearch.results : null;
   // Vertical (Shorts-style) videos are hidden by default. A quiet link under the results reveals them
@@ -1614,8 +1620,12 @@ async function boot() {
   const rail = document.querySelector('.rail');
   let hover = false, focus = false, shut = false;
   const sync = () => rail.classList.toggle('open', (hover || focus) && !shut);
-  rail.addEventListener('pointerenter', () => { hover = true; sync(); });
-  rail.addEventListener('pointerleave', () => { hover = false; shut = false; sync(); });
+  // only the icons open it, not the logo or the empty strip around them
+  const hot = new Set();
+  for (const el of [rail.querySelector('.tabs'), rail.querySelector('.lock')]) {
+    el.addEventListener('pointerenter', () => { hot.add(el); hover = true; sync(); });
+    el.addEventListener('pointerleave', () => { hot.delete(el); if (!hot.size) { hover = false; shut = false; sync(); } });
+  }
   rail.addEventListener('focusin', () => { focus = true; sync(); });
   rail.addEventListener('focusout', (e) => { if (!rail.contains(e.relatedTarget)) { focus = false; sync(); } });
   rail.querySelector('.tabs').addEventListener('click', (e) => {
