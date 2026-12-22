@@ -262,7 +262,11 @@ function renderLibrary() {
   filter.addEventListener('input', () => { S.q = filter.value; draw(); });
   // a lens that opens into the filter box; it folds back up when left empty
   const lens = h('button', { type: 'button', class: 'fs-lens', 'aria-label': 'Search video' }, svgIcon('', '', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'));
-  const fwrap = h('div', { class: 'fsearch' + (S.q ? ' open' : '') }, lens, filter);
+  const fclear = h('button', { type: 'button', class: 'fs-clear', 'aria-label': 'Clear search' }, svgIcon('M6 6l12 12M18 6L6 18'));
+  const fwrap = h('div', { class: 'fsearch' + (S.q ? ' open has-text' : '') }, lens, filter, fclear);
+  filter.addEventListener('input', () => fwrap.classList.toggle('has-text', filter.value.length > 0));
+  fclear.addEventListener('mousedown', (e) => e.preventDefault());          // keep focus in the box
+  fclear.addEventListener('click', () => { filter.value = ''; S.q = ''; fwrap.classList.remove('has-text'); draw(); filter.focus(); });
   lens.addEventListener('click', () => { fwrap.classList.add('open'); filter.focus(); });
   filter.addEventListener('blur', () => { if (!filter.value) fwrap.classList.remove('open'); });
   filter.addEventListener('keydown', (e) => { if (e.key === 'Escape') { filter.value = ''; S.q = ''; draw(); filter.blur(); } });

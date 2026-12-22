@@ -1165,3 +1165,15 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 @media (max-width: 640px) {
   .list .item h3, .list .item.lead h3 { -webkit-line-clamp: 2; }   /* keeps rows short so the thumbnail stays close to 16:9 */
 }
+
+/* Home search: an X appears as soon as there is text, and clears it */
+.fsearch .filter { padding-right: 46px; }
+.fsearch .filter::-webkit-search-cancel-button { display: none; }
+.fs-clear {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 50%; display: none; place-items: center; background: var(--s2); color: var(--muted);
+}
+.fs-clear:hover { color: var(--ink); }
+.fs-clear svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.fsearch.open.has-text .fs-clear { display: grid; }
+@media (max-width: 860px) { .fs-clear { width: 30px; height: 30px; right: 6px; } }
