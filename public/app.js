@@ -1383,11 +1383,49 @@ function searchRow(v, say) {
   return li;
 }
 
+// The Search page: the input stays at the top, results (or the loader) live under it.
+function searchPage() {
+  let page = $app.querySelector(':scope > .search-page');
+  if (page) return page;
+  const input = h('input', { id: 'topq', type: 'search', placeholder: 'Search YouTube', autocomplete: 'off', enterkeyhint: 'search', 'aria-label': 'Search YouTube' });
+  const clear = h('button', { type: 'button', class: 'sp-clear', 'aria-label': 'Clear search' },
+    svgIcon('M6 6l12 12M18 6L6 18'));
+  const form = h('form', { class: 'sp-form', role: 'search' },
+    svgIcon('', 'sp-lens', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'), input, clear);
+  const box = h('div', { class: 'sp-results' });
+  page = h('div', { class: 'search-page' }, h('h1', { class: 'page-title' }, 'Search'), form, box);
+  const sync = () => form.classList.toggle('has-text', input.value.length > 0);
+  input.addEventListener('input', sync);
+  clear.addEventListener('click', () => { input.value = ''; sync(); input.focus(); });
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const q = input.value.trim();
+    if (!q) return;
+    input.blur();
+    S.lastSearch = null;                              // pressing Enter always searches fresh
+    const target = '#/search/' + encodeURIComponent(q);
+    if (location.hash === target) route(); else location.hash = target;
+  });
+  page._input = input; page._box = box; page._sync = sync;
+  $app.replaceChildren(page);
+  return page;
+}
+function svgIcon(d, cls = '', inner = '') {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+  if (cls) s.setAttribute('class', cls);
+  s.innerHTML = inner || `<path d="${d}"/>`;
+  return s;
+}
+
 async function renderSearch(q) {
   stopPlayer();
-  document.title = `${q} · Orion`;
-  const topq = document.getElementById('topq');
-  if (topq) { topq.value = q; topq.dispatchEvent(new Event('input')); }
+  document.title = q ? `${q} · Orion` : 'Search · Orion';
+  const page = searchPage();
+  const box = page._box;
+  if (document.activeElement !== page._input) page._input.value = q;
+  page._sync();
+  if (!q) { box.replaceChildren(h('p', { class: 'sp-hint' }, 'Find a video, channel or playlist.')); page._input.focus(); return; }
 
   const cached = S.lastSearch && S.lastSearch.q === q ? S.lastSearch.results : null;
   // Vertical (Shorts-style) videos are hidden by default. A quiet link under the results reveals them
@@ -1404,7 +1442,9 @@ async function renderSearch(q) {
     const list = h('div', { class: 'list' });
     list.replaceChildren(...normal.map((item) => searchRow(item, say)));
 
-    const parts = [msg, list];
+    const parts = [];
+    if (!error) parts.push(h('div', { class: 'sec-head' }, h('h2', {}, `Results for \u201c${q}\u201d`), h('span', { class: 'n' }, `${normal.length} titles`)));
+    parts.push(msg, list);
     if (!error && vertical.length) {
       if (showShorts) {
         const more = h('div', { class: 'list' });
@@ -1416,7 +1456,7 @@ async function renderSearch(q) {
         onclick: () => { showShorts = !showShorts; saveShow(showShorts); renderResults(all, error); },
       }, showShorts ? 'Hide vertical videos' : `${vertical.length} vertical video${vertical.length === 1 ? '' : 's'} hidden · show`));
     }
-    $app.replaceChildren(h('div', { class: 'search-results-enter search-results-view' }, ...parts));
+    box.replaceChildren(h('div', { class: 'search-results-enter search-results-view' }, ...parts));
   };
 
   if (cached) {
@@ -1431,7 +1471,7 @@ async function renderSearch(q) {
       logo,
       h('div', { class: 'search-loading-wordmark' }, 'Orion'),
       h('p', { class: 'search-loading-caption' }, 'Finding your next watch…')));
-  $app.replaceChildren(loader);
+  box.replaceChildren(loader);
 
   try {
     const r = await api('/search?q=' + encodeURIComponent(q));
@@ -1518,40 +1558,13 @@ async function renderChannel(ref) {
   }
 }
 
-function initTopSearch() {
-  const form = document.getElementById('topsearch');
-  const input = document.getElementById('topq');
-  if (!form || !input) return;
-  form.addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const q = input.value.trim();
-    if (!q) return;
-    input.blur();
-    S.lastSearch = null;                              // pressing Enter always searches fresh
-    const target = '#/search/' + encodeURIComponent(q);
-    if (location.hash === target) route(); else location.hash = target;
-  });
-  // The X appears as soon as anything is typed and empties the box when tapped.
-  // (Enter / the iOS keyboard's search key submits; there is no lens button.)
-  const btn = document.getElementById('topclear');
-  const sync = () => { form.classList.toggle('has-text', input.value.length > 0); };
-  input.addEventListener('input', sync);
-  window.addEventListener('hashchange', sync);
-  btn.addEventListener('click', (ev) => {
-    // desktop rail at rest: the button is a lens, it just puts the cursor in the box (which opens the rail)
-    ev.preventDefault();
-    if (getComputedStyle(btn.querySelector('.i-lens')).display !== 'none') { input.focus(); return; }
-    input.value = ''; sync(); input.focus();
-  });
-  sync();
-}
-
 // ---------- router ----------
 function markTab() {
   const hash = location.hash;
   const tab = /^#\/(playlists|playlist\/)/.test(hash) ? 'playlists'
     : /^#\/stats/.test(hash) ? 'stats'
-    : /^#\/(watch|search)\//.test(hash) ? '' : 'queue';
+    : /^#\/search/.test(hash) ? 'search'
+    : /^#\/watch\//.test(hash) ? '' : 'queue';
   document.querySelectorAll('#tabs a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
@@ -1576,6 +1589,7 @@ function route() {
   if (location.hash === '#/stats') return renderStats();
   const chanMatch = location.hash.match(/^#\/channel\/(v~[A-Za-z0-9_-]{11}|UC[A-Za-z0-9_-]{22})$/);
   if (chanMatch) return renderChannel(chanMatch[1]);
+  if (location.hash === '#/search') return renderSearch('');
   const searchMatch = location.hash.match(/^#\/search\/(.+)$/);
   if (searchMatch) { let q = ''; try { q = decodeURIComponent(searchMatch[1]); } catch { q = searchMatch[1]; } return renderSearch(q); }
   renderLibrary();
@@ -1614,7 +1628,6 @@ document.getElementById('lock')?.addEventListener('click', () => { localStorage.
 
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+  if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement) && location.hash !== '#/' && location.hash !== '') location.hash = '#/';
 });
-initTopSearch();
 boot();
