@@ -1,6 +1,6 @@
 /* Orion: a quiet black-and-red queue. No feed, no recommendations. */
 :root {
-  --bg: #120f1f;
+  --bg: #080a18;
   --s1: rgba(255,255,255,.06);
   --s2: rgba(255,255,255,.11);
   --line: rgba(255,255,255,.13);
@@ -500,14 +500,25 @@ body.vjs-full-window { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ── Netflix-style red + glass (orion4) ── */
+/* ── ambient violet background + glass ── */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(70vw 55vh at 85% -5%, rgba(168,85,247,.42), transparent 70%),
-    radial-gradient(55vw 60vh at -5% 100%, rgba(236,72,153,.55), transparent 70%),
-    radial-gradient(40vw 40vh at 55% 65%, rgba(168,85,247,.10), transparent 70%),
-    #120f1f;
+    radial-gradient(ellipse 55% 55% at 100% 100%, rgba(91,43,190,.24), transparent 75%),
+    radial-gradient(ellipse 45% 45% at 0% 85%, rgba(104,45,190,.20), transparent 75%),
+    radial-gradient(ellipse 55% 35% at 65% 0%, rgba(75,55,190,.18), transparent 75%),
+    #080a18;
+}
+/* violet ribbon, bottom-right */
+body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  width: 1100px; height: 500px; right: -330px; bottom: -295px;
+  border-radius: 50%; border: 2px solid transparent;
+  background:
+    linear-gradient(#080a18, #080a18) padding-box,
+    linear-gradient(120deg, transparent 5%, rgba(116,55,255,.15) 25%, rgba(151,76,255,.85) 65%, rgba(108,65,255,.25) 95%) border-box;
+  transform: rotate(-23deg); filter: blur(1px);
+  box-shadow: 0 0 20px rgba(126,65,255,.25), 0 0 55px rgba(126,65,255,.15);
 }
 body { background: transparent; }
 .rail, .pl-side, .yt-settings, .item.lead {
@@ -591,7 +602,7 @@ html.resizing { cursor: col-resize; user-select: none; }
   overflow: hidden; background:
     radial-gradient(ellipse at 50% 42%, rgba(126,34,206,.22), transparent 38%),
     radial-gradient(ellipse at 50% 100%, rgba(219,39,119,.13), transparent 42%),
-    #120f1f;
+    #080a18;
 }
 .search-loading::before {
   content: ""; position: absolute; width: min(76vw, 620px); aspect-ratio: 1;
@@ -785,7 +796,7 @@ html.resizing { cursor: col-resize; user-select: none; }
 @media (max-width: 860px) {
   /* backdrop-filter on .rail made it the containing block for the fixed bottom tabs,
      which then sat on top of the search box. Solid bar instead of blur. */
-  .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: #120f1f; }
+  .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: #080a18; }
 }
 .topsearch input::-webkit-search-cancel-button { display: none; }   /* our own X replaces the native one */
 /* The button is only a clear (X) button: hidden until something is typed, no lens. */
@@ -909,3 +920,70 @@ button.shorts-toggle:hover, button.shorts-toggle:focus-visible { opacity: 1; tex
 .kv-note { margin-top: 12px; max-width: 60ch; }
 .kv-ops { margin: 0 0 12px; }
 .kv-ops .kv-warn, .kv-ops .kv-warn b { color: #f472b6; }
+
+/* ── ambient polish: glass, glow, ribbon ── */
+:root {
+  --s1: rgba(150,140,255,.065);
+  --s2: rgba(150,140,255,.12);
+  --line: rgba(160,150,255,.15);
+  --muted: #a9acc4;
+  --glow: rgba(139,92,246,.35);
+}
+/* second ribbon stroke, offset below the first */
+html::before {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  width: 1150px; height: 540px; right: -350px; bottom: -345px;
+  border-radius: 50%; border: 1px solid transparent;
+  background:
+    linear-gradient(#080a18, #080a18) padding-box,
+    linear-gradient(110deg, transparent 10%, rgba(112,57,255,.08) 30%, rgba(142,75,255,.65) 70%, rgba(112,57,255,.12) 95%) border-box;
+  transform: rotate(-23deg); filter: blur(2px);
+  box-shadow: 0 0 35px rgba(130,65,255,.20), 0 0 80px rgba(130,65,255,.12);
+}
+/* sidebar: translucent glass with a soft violet edge */
+.rail { background: rgba(10,12,28,.55); border-right-color: rgba(160,150,255,.12); }
+.tabs a { transition: background .2s, color .2s; }
+.tabs a[aria-current="page"] {
+  background: linear-gradient(90deg, rgba(139,92,246,.22), rgba(139,92,246,.04));
+  box-shadow: inset 0 0 0 1px rgba(160,130,255,.14);
+}
+.tabs a[aria-current="page"]::before { background: linear-gradient(#c4a8ff, #8b5cf6); box-shadow: 0 0 12px var(--glow); }
+
+/* section heads fade out instead of a hard rule */
+.sec-head { border-bottom: 0; position: relative; }
+.sec-head::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(167,139,250,.45), rgba(167,139,250,.08) 45%, transparent);
+}
+.sec-head .n { color: #b79cff; }
+
+/* cards: glass, lift and glow on hover */
+.item { transition: background .25s, transform .25s, box-shadow .25s, border-color .25s; border: 1px solid transparent; }
+.item:hover, .item:focus-visible {
+  background: linear-gradient(160deg, rgba(150,140,255,.12), rgba(150,140,255,.04));
+  border-color: rgba(167,139,250,.35); box-shadow: 0 12px 34px rgba(80,40,200,.25), 0 0 0 1px rgba(167,139,250,.08) inset;
+  transform: translateY(-3px);
+}
+.item.lead {
+  background: linear-gradient(135deg, rgba(139,92,246,.16), rgba(150,140,255,.04) 60%);
+  border-color: rgba(167,139,250,.28); box-shadow: 0 20px 60px rgba(60,30,160,.28);
+}
+.item.lead:hover { transform: none; }
+.thumb { box-shadow: 0 6px 20px rgba(0,0,0,.4); }
+
+/* buttons & inputs */
+button:hover { border-color: rgba(167,139,250,.5); background: rgba(150,140,255,.08); }
+button.primary, .chip[aria-pressed="true"], .overlay button.primary {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7); color: #fff; border-color: transparent;
+  box-shadow: 0 6px 20px rgba(139,92,246,.4), inset 0 1px 0 rgba(255,255,255,.22);
+}
+button.primary:hover, .chip[aria-pressed="true"]:hover { background: linear-gradient(135deg, #9b72ff, #b66cff); filter: none; box-shadow: 0 8px 26px rgba(139,92,246,.55), inset 0 1px 0 rgba(255,255,255,.28); }
+input[type=search], input[type=password], input[type=text] { background: rgba(150,140,255,.06); transition: border-color .2s, box-shadow .2s, background .2s; }
+input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139,92,246,.25), 0 0 24px rgba(139,92,246,.2); }
+
+/* progress under thumbnails: violet, never amber */
+.bar { background: rgba(255,255,255,.18); }
+.bar i { background: linear-gradient(90deg, #7c4dff, #c4a8ff); box-shadow: 0 0 8px rgba(167,139,250,.7); }
+
+/* quiet scrollbars */
+* { scrollbar-width: thin; scrollbar-color: rgba(167,139,250,.3) transparent; }

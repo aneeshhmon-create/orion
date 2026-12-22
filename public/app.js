@@ -60,7 +60,7 @@ function fmtLeft(sec, long) {
 
 // ---------- browser chrome colour (the app is always black) ----------
 function paintThemeColor() {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#120f1f'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#080a18'));
 }
 
 const S = { videos: [], playlists: [], progress: {}, tag: null, q: '', showDone: false, addsLeft: null };
