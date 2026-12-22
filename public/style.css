@@ -1122,3 +1122,24 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
   .fsearch .fs-lens { width: 42px; height: 42px; }
   .fsearch .filter { padding-left: 44px; }
 }
+
+/* Mobile: every video is a compact row, thumbnail on the left and the details on the right, so several fit on screen */
+@media (max-width: 640px) {
+  .list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .list .item:not(.lead), .list .item.lead {
+    display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 6px 12px; align-items: start;
+    margin: 0; padding: 10px; border-radius: 14px; overflow: hidden;
+  }
+  .list .item:not(.lead):hover, .list .item:not(.lead):focus-visible { transform: none; box-shadow: none; }
+  .list .item:not(.lead) .thumb, .list .item.lead .thumb, .list .stackwrap .thumb { border-radius: 9px; }
+  .list .item:not(.lead) .item-body, .list .item.lead .item-body { padding: 0; min-width: 0; align-self: center; }
+  .list .item h3, .list .item.lead h3 {
+    font-size: 14.5px; font-weight: 600; font-stretch: 100%; line-height: 1.3; letter-spacing: 0; -webkit-line-clamp: 3;
+  }
+  .list .item-meta, .list .item.lead .item-meta { margin-top: 5px; gap: 1px 10px; font-size: 12.5px; }
+  .list .item .tags { margin-top: 4px; }
+  .list .item:not(.lead) > button, .list .item.lead > button {
+    grid-column: 2; margin: 2px 0 0; justify-self: start; padding: 7px 16px; font-size: 13px;
+  }
+  .list .item.lead .bar, .list .item .bar { height: 3px; }
+}
