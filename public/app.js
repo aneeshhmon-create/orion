@@ -198,7 +198,7 @@ function item(v, { lead } = {}) {
   else if (v.duration) note = fmtDur(v.duration);
   return h('div', { class: 'item' + (done ? ' is-done' : '') + (lead ? ' lead' : ''), tabindex: '0', role: 'link', onclick: open, onkeydown: activate(open) },
     h('div', { class: 'thumb' },
-      h('img', { src: thumbOf(v), class: thumbOf(v).includes('hqdefault') ? 'hq' : '', loading: 'lazy', alt: '' }),
+      h('img', { src: thumbOf(v), loading: 'lazy', alt: '' }),
       pct > 0 && !done ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })) : null),
     h('div', { class: 'item-body' },
       h('h3', {}, v.title),

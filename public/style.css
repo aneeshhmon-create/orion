@@ -1127,6 +1127,3 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 .fs-clear svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .fsearch.open.has-text .fs-clear { display: grid; }
 @media (max-width: 860px) { .fs-clear { width: 30px; height: 30px; right: 6px; } }
-
-/* YouTube's hqdefault thumbnails are 4:3 with black bars baked in; zoom past them where the row's box is taller than 16:9 */
-@media (max-width: 640px) { .list .item .thumb img.hq { transform: scale(1.22); } }
