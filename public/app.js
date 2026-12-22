@@ -70,7 +70,7 @@ const _bc = new BroadcastChannel('yt-curator');
 _bc.onmessage = (e) => {
   if (e.data?.type === 'added') {
     loadAll().then(() => {
-      if (/^(#\/?|#\/channels|#\/playlists)$/.test(location.hash)) route();
+      if (/^(#\/?|#\/playlists)$/.test(location.hash)) route();
     });
   }
 };
@@ -299,26 +299,6 @@ function renderPlaylists() {
   $app.replaceChildren(
     n ? h('div', { class: 'list' }, S.playlists.map(playlistItem))
       : h('div', { class: 'empty' }, 'No playlists yet. In search results, use Add all on a playlist.'));
-}
-
-// ---------- channels you already have videos from ----------
-function renderChannels() {
-  stopPlayer();
-  document.title = 'Channels · Orion';
-  const map = new Map();
-  for (const v of [...S.videos, ...S.playlists.flatMap((p) => p.videos || [])]) {
-    if (!v.channel) continue;
-    const c = map.get(v.channel) || { name: v.channel, count: 0, vid: v.id };
-    c.count++; map.set(v.channel, c);
-  }
-  const list = [...map.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  $app.replaceChildren(
-    list.length
-      ? h('div', { class: 'chan-grid' }, list.map((c) =>
-          h('a', { class: 'chan-item', href: '#/channel/v~' + c.vid },
-            h('span', { class: 'avatar' }, c.name.trim().charAt(0).toUpperCase()),
-            h('span', {}, h('div', { class: 'chan-name' }, c.name), h('div', { class: 'dim small' }, `${c.count} in library`)))))
-      : h('div', { class: 'empty' }, 'No channels yet. Add a video and its channel shows up here.'));
 }
 
 // ---------- stats ----------
@@ -785,12 +765,12 @@ function parseJson3(d, auto) {
 const SUB_FMT_PREF = 'yt_subs_fmt';
 const SUB_FMT = {
   size: ['Size', [['Small', .8], ['Medium', 1], ['Large', 1.35], ['Huge', 1.8]]],
-  color: ['Color', [['White', '#fff'], ['Yellow', '#ffe14d'], ['Cyan', '#5eead4'], ['Green', '#86ef6c']]],
+  color: ['Color', [['White', '#fff'], ['Yellow', '#ffe14d'], ['Cyan', '#5eead4'], ['Green', '#86ef6c'], ['Custom', null]]],
   style: ['Style', [['Box', ['rgba(0,0,0,.72)', 'none']], ['Light box', ['rgba(0,0,0,.35)', 'none']],
     ['Shadow', ['transparent', '0 1px 3px #000, 0 0 7px #000, 0 0 2px #000']],
     ['Outline', ['transparent', '-1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000']]]],
 };
-const SUB_FMT_DEFAULT = { size: 1, color: 0, style: 0 };
+const SUB_FMT_DEFAULT = { size: 1, color: 0, style: 0, custom: '#ff7ac6' };
 
 function attachSubtitles(pl, id) {
   const box = h('div', { class: 'yt-subs' });
@@ -801,11 +781,11 @@ function attachSubtitles(pl, id) {
 
   // size / color / style of the overlay
   sub.fmt = { ...SUB_FMT_DEFAULT };
-  try { const f = JSON.parse(localStorage.getItem(SUB_FMT_PREF) || '{}'); for (const k in SUB_FMT_DEFAULT) if (Number.isInteger(f[k]) && SUB_FMT[k][1][f[k]]) sub.fmt[k] = f[k]; } catch { /* ignore */ }
+  try { const f = JSON.parse(localStorage.getItem(SUB_FMT_PREF) || '{}'); if (/^#[0-9a-f]{6}$/i.test(f.custom)) sub.fmt.custom = f.custom; for (const k of ['size', 'color', 'style']) if (Number.isInteger(f[k]) && SUB_FMT[k][1][f[k]]) sub.fmt[k] = f[k]; } catch { /* ignore */ }
   const applyFmt = () => {
     const f = sub.fmt, st = SUB_FMT.style[1][f.style][1];
     box.style.setProperty('--sub-scale', SUB_FMT.size[1][f.size][1]);
-    box.style.setProperty('--sub-color', SUB_FMT.color[1][f.color][1]);
+    box.style.setProperty('--sub-color', SUB_FMT.color[1][f.color][1] || f.custom);
     box.style.setProperty('--sub-bg', st[0]);
     box.style.setProperty('--sub-shadow', st[1]);
   };
@@ -813,6 +793,14 @@ function attachSubtitles(pl, id) {
   sub.fmtCycle = (k) => {
     sub.fmt[k] = (sub.fmt[k] + 1) % SUB_FMT[k][1].length;
     applyFmt(); changed();
+    try { localStorage.setItem(SUB_FMT_PREF, JSON.stringify(sub.fmt)); } catch { /* ignore */ }
+  };
+  // colour picker: `final` false = live preview while dragging, true = picked (save and refresh menus)
+  sub.fmtCustom = (hex, final) => {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) return;
+    sub.fmt.custom = hex; sub.fmt.color = SUB_FMT.color[1].length - 1; applyFmt();
+    if (!final) return;
+    changed();
     try { localStorage.setItem(SUB_FMT_PREF, JSON.stringify(sub.fmt)); } catch { /* ignore */ }
   };
   sub.fmtReset = () => {
@@ -987,6 +975,13 @@ function registerSettingsButton() {
         const sub = pl.ytSubs;
         rows.push(this.row('Subtitle style', '', () => { this.view = 'subs'; this.render(); }, { head: true }));
         for (const k of ['size', 'color', 'style']) rows.push(this.row(SUB_FMT[k][0], sub.fmtLabel(k), () => sub.fmtCycle(k)));
+        const pick = h('input', { type: 'color', class: 'yt-cpick', value: sub.fmt.custom, 'aria-label': 'Pick a colour' });
+        pick.addEventListener('input', () => sub.fmtCustom(pick.value, false));
+        pick.addEventListener('change', () => sub.fmtCustom(pick.value, true));
+        pick.addEventListener('click', (ev) => ev.stopPropagation());
+        const prow = this.row('Pick color', '', () => pick.click());
+        prow.lastChild.replaceChildren(pick);
+        rows.push(prow);
         rows.push(this.row('Reset', '', () => sub.fmtReset()));
       } else if (this.view === 'subs') {
         const sub = pl.ytSubs;
@@ -1488,7 +1483,7 @@ async function renderChannel(ref) {
     if (plState.loaded) drawPlaylists(); else loadPlaylists();
   }
   $app.replaceChildren(
-    h('button', { class: 'back', type: 'button', onclick: () => { if (history.length > 1) history.back(); else location.hash = '#/channels'; } }, ico('back'), 'Back'),
+    h('button', { class: 'back', type: 'button', onclick: () => { if (history.length > 1) history.back(); else location.hash = '#/'; } }, ico('back'), 'Back'),
     h('div', { class: 'page-head' }, h('div', {}, title, sub)),
     seg, msg, list, more);
 
@@ -1547,8 +1542,7 @@ function initTopSearch() {
 // ---------- router ----------
 function markTab() {
   const hash = location.hash;
-  const tab = /^#\/(channels|channel\/)/.test(hash) ? 'channels'
-    : /^#\/(playlists|playlist\/)/.test(hash) ? 'playlists'
+  const tab = /^#\/(playlists|playlist\/)/.test(hash) ? 'playlists'
     : /^#\/stats/.test(hash) ? 'stats'
     : /^#\/(watch|search)\//.test(hash) ? '' : 'queue';
   document.querySelectorAll('#tabs a').forEach((a) => {
@@ -1569,7 +1563,6 @@ function route() {
   const playlistMatch = location.hash.match(/^#\/playlist\/([A-Za-z0-9_-]+)$/);
   if (playlistMatch) return renderPlaylist(playlistMatch[1]);
   if (location.hash === '#/playlists') return renderPlaylists();
-  if (location.hash === '#/channels') return renderChannels();
   if (location.hash === '#/stats') return renderStats();
   const chanMatch = location.hash.match(/^#\/channel\/(v~[A-Za-z0-9_-]{11}|UC[A-Za-z0-9_-]{22})$/);
   if (chanMatch) return renderChannel(chanMatch[1]);

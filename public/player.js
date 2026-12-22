@@ -253,6 +253,13 @@ window.GlassPlayer = (function () {
         const s = sub();
         rows.push(mrow('Subtitle style', '', null, { head: true }));
         for (const k of ['size', 'color', 'style']) rows.push(mrow({ size: 'Size', color: 'Color', style: 'Style' }[k], s.fmtLabel(k), () => s.fmtCycle(k)));
+        const pick = el('input', 'yt-cpick', { type: 'color', value: s.fmt.custom, 'aria-label': 'Pick a colour' });
+        on(pick, 'input', () => s.fmtCustom(pick.value, false));
+        on(pick, 'change', () => s.fmtCustom(pick.value, true));
+        on(pick, 'click', (e) => e.stopPropagation());
+        const prow = mrow('Pick color', '', () => pick.click());
+        prow.lastChild.replaceChildren(pick);
+        rows.push(prow);
         rows.push(mrow('Reset', '', () => s.fmtReset()));
         rows.push(mrow('‹ Back', '', () => { menuName = 'subs'; renderMenu(); }));
       } else {
