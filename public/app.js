@@ -757,14 +757,17 @@ function attachSeekPreview(pl, board) {
 // comes from /api/subs, the cues from /api/captions (json3), and a small overlay shows the current line.
 const SUBS_PREF = 'yt_subs_lang';   // 'off' | 'en' | 'en:auto'
 
-function parseJson3(d) {
+function parseJson3(d, auto) {
   const cues = [];
   for (const ev of (d && d.events) || []) {
     if (!ev.segs) continue;
     const text = ev.segs.map((g) => g.utf8 || '').join('').replace(/​/g, '').replace(/[ \t]*\n[ \t]*/g, '\n').trim();
     if (!text) continue;
     const s = (ev.tStartMs || 0) / 1000;
-    cues.push({ s, e: s + (ev.dDurationMs || 2000) / 1000, t: text });
+    const cue = { s, e: s + (ev.dDurationMs || 2000) / 1000, t: text };
+    // auto-generated captions time every word (tOffsetMs); keep that for the active-word highlight
+    if (auto) cue.w = ev.segs.map((g) => ({ x: (g.utf8 || '').replace(/​/g, ''), at: s + (g.tOffsetMs || 0) / 1000 }));
+    cues.push(cue);
   }
   cues.sort((a, b) => a.s - b.s);
   // YouTube's end times are often too early (the last word vanishes, or the next line's first word is
@@ -795,7 +798,7 @@ function attachSubtitles(pl, id) {
     try {
       const u = new URL(track.base);
       u.searchParams.set('fmt', 'json3');
-      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())));
+      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())), track.auto);
       if (my !== sub.seq) return;
       if (!cues.length) throw new Error('empty');
       sub.cues = cues; sub.active = track;
@@ -807,24 +810,51 @@ function attachSubtitles(pl, id) {
     sub.loading = null; changed();
   };
 
-  // show the cue that covers the current time (polling also copes with seeking and pausing)
-  let last = null;
+  // show the cue that covers the current time (polling also copes with seeking and pausing).
+  // Auto-generated cues carry per-word times: the word being spoken gets class "on" (bright), the rest are dimmed.
+  let last = null, words = [];
+  const linesOf = (c) => {
+    if (!c.w) return c.t.split('\n').map((x) => [{ x, at: null }]);
+    const lines = [[]];
+    for (const g of c.w) g.x.split('\n').forEach((part, i) => {
+      if (i) lines.push([]);
+      if (part) lines[lines.length - 1].push({ x: part, at: g.at });
+    });
+    return lines.filter((l) => l.some((g) => g.x.trim()));
+  };
   const tick = () => {
-    let text = '';
+    let live = [], t = 0;
     if (sub.active && sub.cues.length) {
-      const t = pl.currentTime() || 0, c = sub.cues;
+      t = pl.currentTime() || 0;
+      const c = sub.cues;
       let lo = 0, hi = c.length - 1, hit = -1;
       while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].s <= t + 0.15) { hit = m; lo = m + 1; } else hi = m - 1; }
       // lines can now overlap: show the latest one, plus the previous one if it is still up
-      const live = [];
       for (let i = hit; i >= 0 && i > hit - 4; i--) if (t < c[i].e && !live.some((x) => x.t === c[i].t)) live.unshift(c[i]);
-      text = live.slice(-2).map((x) => x.t).join('\n');
+      live = live.slice(-2);
     }
-    if (text === last) return;
-    last = text;
-    box.replaceChildren(...text.split('\n').map((ln) => h('span', { class: 'ln' }, ln)));
+    const key = live.map((x) => x.t).join('\n');
+    if (key !== last) {
+      last = key; words = [];
+      box.replaceChildren(...live.flatMap((c, ci) => linesOf(c).map((ln) => {
+        const first = ln[0], end = ln[ln.length - 1];
+        return h('span', { class: 'ln' }, ...ln.map((g, i) => {
+          const txt = (g === first ? g.x.replace(/^\s+/, '') : g.x);
+          const out = g === end ? txt.replace(/\s+$/, '') : txt;
+          if (g.at == null || !out.trim()) return out;
+          const el = h('span', { class: 'w' }, out);
+          if (ci === live.length - 1) words.push({ el, at: g.at });
+          return el;
+        }));
+      })));
+      if (words.length) box.classList.add('hl'); else box.classList.remove('hl');
+    }
+    // current word = the last one whose time has come (only in the newest line group)
+    let cur = -1;
+    for (let i = 0; i < words.length; i++) if (words[i].at <= t + 0.05) cur = i; else break;
+    words.forEach((w, i) => w.el.classList.toggle('on', i === cur));
   };
-  const iv = setInterval(tick, 150);
+  const iv = setInterval(tick, 60);
   pl.on('dispose', () => clearInterval(iv));
 
   api('/subs?id=' + id).then((d) => {
