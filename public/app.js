@@ -1197,8 +1197,10 @@ function renderWatch(id) {
   const fitFrame = () => {
     const el = player && player.el();
     if (!el) return;
-    const W = el.clientWidth, H = el.clientHeight;
-    if (!W || !H) return;
+    // a docked control bar (player.css --bar) takes the bottom band; the picture gets the rest
+    const bar = parseFloat(getComputedStyle(el).getPropertyValue('--bar')) || 0;
+    const W = el.clientWidth, H = el.clientHeight - bar;
+    if (!W || H <= 0) return;
     const fw = Math.round(Math.min(W, aspect * H));
     el.style.setProperty('--fw', fw + 'px');
     // Highest quality: YouTube's embed picks its resolution from the iframe's size, and a quality request

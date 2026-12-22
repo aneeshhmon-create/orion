@@ -41,6 +41,8 @@ window.GlassPlayer = (function () {
   function attach(pl, opts = {}) {
     const root = pl.el();
     root.classList.add('np-on');
+    const wrapEl = root.closest('.playerwrap');
+    if (wrapEl) wrapEl.classList.add('np-wrap');
     const cleanups = [];
     const on = (target, ev, fn, o) => { target.addEventListener(ev, fn, o); cleanups.push(() => target.removeEventListener(ev, fn, o)); };
 
