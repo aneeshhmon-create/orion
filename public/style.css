@@ -598,13 +598,10 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a:hover svg { color: var(--accent-hot); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
-  /* names arrive one by one, top to bottom, each sliding in from the left; closing plays back bottom to top */
+  /* names arrive one by one, top to bottom, each sliding in from the left; closing is a plain quick fade */
   .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .lock { --i: 4; }
-  .tabs span, .lock span {
-    opacity: 0; transform: translateX(-14px); text-shadow: var(--shade);
-    transition: opacity .24s ease, transform .3s cubic-bezier(.2, .8, .2, 1); transition-delay: calc((4 - var(--i)) * 35ms);
-  }
-  .rail.open :is(.tabs span, .lock span) { opacity: 1; transform: none; transition-delay: calc(var(--i) * 75ms + 70ms); }
+  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s; }
+  .rail.open :is(.tabs span, .lock span) { opacity: 1; animation: dock-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 75ms + 70ms); }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
   .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
@@ -1106,3 +1103,6 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 .fs-lens:hover { color: var(--ink); }
 .fs-lens svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .fsearch.open .fs-lens { background: transparent; border-color: transparent; box-shadow: none; pointer-events: none; }
+
+@keyframes dock-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rail.open :is(.tabs span, .lock span) { animation: none; } }
