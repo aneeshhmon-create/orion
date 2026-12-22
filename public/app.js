@@ -774,7 +774,7 @@ function parseJson3(d, auto) {
   // missed). Keep every line up on screen for long enough to read, and a little past its end.
   for (const c of cues) {
     const words = c.t.split(/\s+/).length;
-    c.e = Math.max(c.e + 0.35, c.s + Math.min(1 + words * 0.3, 6));
+    c.e = Math.max(c.e + 0.6, c.s + Math.min(1 + words * 0.3, 6));
   }
   return cues.filter((c) => c.e - c.s > 0.05);
 }
