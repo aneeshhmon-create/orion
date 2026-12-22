@@ -598,9 +598,13 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a:hover svg { color: var(--accent-hot); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
-  /* same timing opening and closing */
-  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .2s .08s; }
-  .rail.open :is(.tabs span, .lock span) { opacity: 1; }
+  /* names arrive one by one, top to bottom, each sliding in from the left; closing plays back bottom to top */
+  .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .lock { --i: 4; }
+  .tabs span, .lock span {
+    opacity: 0; transform: translateX(-14px); text-shadow: var(--shade);
+    transition: opacity .24s ease, transform .3s cubic-bezier(.2, .8, .2, 1); transition-delay: calc((4 - var(--i)) * 35ms);
+  }
+  .rail.open :is(.tabs span, .lock span) { opacity: 1; transform: none; transition-delay: calc(var(--i) * 75ms + 70ms); }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
   .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
