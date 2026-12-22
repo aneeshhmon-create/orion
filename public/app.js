@@ -1595,6 +1595,21 @@ async function boot() {
   }
 }
 
+// desktop dock: open while hovered or focused; choosing a section folds it away until the pointer leaves
+(() => {
+  const rail = document.querySelector('.rail');
+  let hover = false, focus = false, shut = false;
+  const sync = () => rail.classList.toggle('open', (hover || focus) && !shut);
+  rail.addEventListener('pointerenter', () => { hover = true; sync(); });
+  rail.addEventListener('pointerleave', () => { hover = false; shut = false; sync(); });
+  rail.addEventListener('focusin', () => { focus = true; sync(); });
+  rail.addEventListener('focusout', (e) => { if (!rail.contains(e.relatedTarget)) { focus = false; sync(); } });
+  rail.querySelector('.tabs').addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    shut = true; focus = false; document.activeElement?.blur(); sync();
+  });
+})();
+
 document.getElementById('lock')?.addEventListener('click', () => { localStorage.removeItem(TOKEN_KEY); showLogin(); });
 
 window.addEventListener('hashchange', route);

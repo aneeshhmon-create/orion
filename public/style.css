@@ -577,11 +577,18 @@ button.primary:hover { filter: brightness(1.12); }
   html.theatre #app { padding-top: 28px; }
 
   .brand { position: fixed; top: 20px; left: 22px; z-index: 41; padding: 0; gap: 10px; }
-  .brand .wordmark { text-shadow: var(--shade); }
+  .brand .wordmark { display: none; }
+  /* black shade over whatever page content sits under the open dock */
+  .rail::before {
+    content: ""; position: fixed; top: 0; bottom: 0; left: 0; width: 330px; z-index: -1; pointer-events: none;
+    background: linear-gradient(90deg, rgba(0,0,0,.88), rgba(0,0,0,.72) 55%, rgba(0,0,0,.35) 82%, transparent);
+    opacity: 0; transition: opacity var(--ease);
+  }
+  .rail.open::before { opacity: 1; }
 
   /* every dock item is a 52px icon cell that widens on hover; overflow is clipped so it never catches the mouse at rest */
   .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width var(--ease), color .15s; }
-  .rail:hover :is(.topsearch, .tabs a, .lock), .rail:focus-within :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); }
+  .rail.open :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); }
   .tabs { gap: 8px; }
   .tabs a { padding: 12px 12px; gap: 16px; font-size: 19px; border-radius: 14px; }
   .tabs a svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
@@ -592,19 +599,19 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
   .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .12s; }
-  .rail:is(:hover, :focus-within) :is(.tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
+  .rail.open :is(.tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
   .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
   .topsearch input::placeholder { transition: opacity .15s; }
   .topsearch button { right: 9px; width: 34px; height: 34px; transition: right var(--ease); color: #d6d2ee; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .topsearch button svg { width: 22px; height: 22px; }
-  .rail:is(:hover, :focus-within) .topsearch button { right: 5px; filter: none; }
-  .rail:not(:hover):not(:focus-within) .topsearch input {
+  .rail.open .topsearch button { right: 5px; filter: none; }
+  .rail:not(.open) .topsearch input {
     color: transparent; caret-color: transparent; padding-right: 0; cursor: pointer;
     background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  .rail:not(:hover):not(:focus-within) .topsearch input::placeholder { opacity: 0; }
+  .rail:not(.open) .topsearch input::placeholder { opacity: 0; }
 
   .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: #d6d2ee; }
   .lock:hover { background: transparent; color: #fff; }
@@ -831,9 +838,9 @@ button.primary:hover { filter: brightness(1.12); }
 .topsearch.has-text button { display: grid; }
 /* Desktop, rail at rest: the input is hidden, so the lens is what you click to search. */
 @media (min-width: 861px) {
-  .rail:not(:hover):not(:focus-within) .topsearch button { display: grid; }
-  .rail:not(:hover):not(:focus-within) .topsearch .i-lens { display: block; }
-  .rail:not(:hover):not(:focus-within) .topsearch .i-x { display: none; }
+  .rail:not(.open) .topsearch button { display: grid; }
+  .rail:not(.open) .topsearch .i-lens { display: block; }
+  .rail:not(.open) .topsearch .i-x { display: none; }
 }
 
 
