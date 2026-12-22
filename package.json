@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler pages dev public --port 8788",
-    "deploy": "wrangler pages deploy public --project-name yt-curator",
+    "deploy": "node scripts/build-deploy.mjs && wrangler pages deploy .deploy --project-name yt-curator",
     "test": "node test/stub-test.mjs"
   },
   "devDependencies": {
