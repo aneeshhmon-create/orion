@@ -896,7 +896,7 @@ button.shorts-toggle:hover, button.shorts-toggle:focus-visible { opacity: 1; tex
 .bar-track i { display: block; width: 100%; border-radius: 8px 8px 3px 3px; background: rgba(168,85,247,.5); transition: height .35s ease, background .15s; }
 .bar-track i.zero { height: 3px !important; background: var(--s2); }
 .bar-col:hover .bar-track i:not(.zero) { background: rgba(168,85,247,.85); }
-.bar-col.today .bar-track i:not(.zero) { background: linear-gradient(180deg, #db2777, #7e22ce); }
+.bar-col.today .bar-track i:not(.zero) { background: linear-gradient(180deg, #a5b4fc, #7c5cf0); }
 .bars.long .bar-track i { border-radius: 4px 4px 2px 2px; }
 .bar-lab { height: 16px; font-size: 12px; line-height: 16px; color: var(--muted); }
 .bar-col.today .bar-lab { color: var(--ink); font-weight: 700; }
@@ -905,7 +905,7 @@ button.shorts-toggle:hover, button.shorts-toggle:focus-visible { opacity: 1; tex
 .qbar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--s2); }
 .qbar i { display: block; height: 100%; }
 .q-new { background: #a855f7; }
-.q-progress { background: #db2777; }
+.q-progress { background: #818cf8; }
 .q-done { background: rgba(255,255,255,.24); }
 .qlegend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 .qlegend b { color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -927,7 +927,7 @@ button.shorts-toggle:hover, button.shorts-toggle:focus-visible { opacity: 1; tex
 .kv-of { color: var(--muted); font-size: 15px; }
 .kvbar { height: 12px; margin: 14px 0 12px; border-radius: 999px; overflow: hidden; background: var(--s2); }
 .kvbar i { display: block; height: 100%; min-width: 3px; border-radius: 999px; background: linear-gradient(90deg, #7e22ce, #a855f7); transition: width .4s ease; }
-.kvbar.hot i { background: linear-gradient(90deg, #a855f7, #db2777); }
+.kvbar.hot i { background: linear-gradient(90deg, #a855f7, #818cf8); }
 .kv-note { margin-top: 12px; max-width: 60ch; }
 .kv-ops { margin: 0 0 12px; }
 .kv-ops .kv-warn, .kv-ops .kv-warn b { color: #f472b6; }
