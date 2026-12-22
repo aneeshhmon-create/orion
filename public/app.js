@@ -1538,9 +1538,9 @@ function initTopSearch() {
   input.addEventListener('input', sync);
   window.addEventListener('hashchange', sync);
   btn.addEventListener('click', (ev) => {
-    // collapsed desktop rail: the button is the lens that opens the rail (handled below)
-    if (document.documentElement.classList.contains('rail-closed') && matchMedia('(min-width: 861px)').matches) return;
+    // desktop rail at rest: the button is a lens, it just puts the cursor in the box (which opens the rail)
     ev.preventDefault();
+    if (getComputedStyle(btn.querySelector('.i-lens')).display !== 'none') { input.focus(); return; }
     input.value = ''; sync(); input.focus();
   });
   sync();
@@ -1595,23 +1595,6 @@ async function boot() {
   }
 }
 
-const RAIL_KEY = 'orion_rail';
-const railBtn = document.getElementById('collapse');
-function setRail(closed) {
-  document.documentElement.classList.toggle('rail-closed', closed);
-  railBtn.setAttribute('aria-expanded', String(!closed));
-  railBtn.setAttribute('aria-label', closed ? 'Expand sidebar' : 'Collapse sidebar');
-  try { localStorage.setItem(RAIL_KEY, closed ? '1' : ''); } catch { /* ignore */ }
-}
-railBtn.addEventListener('click', () => setRail(!document.documentElement.classList.contains('rail-closed')));
-// collapsed: the search icon opens the rail and puts the cursor in the box
-document.querySelector('#topsearch button').addEventListener('click', (e) => {
-  if (document.documentElement.classList.contains('rail-closed') && matchMedia('(min-width: 861px)').matches) {
-    e.preventDefault(); setRail(false); document.getElementById('topq').focus();
-  }
-});
-setRail(localStorage.getItem(RAIL_KEY) === '1');
-
 document.getElementById('lock')?.addEventListener('click', () => { localStorage.removeItem(TOKEN_KEY); showLogin(); });
 
 window.addEventListener('hashchange', route);
@@ -1620,31 +1603,3 @@ document.addEventListener('keydown', (e) => {
 });
 initTopSearch();
 boot();
-
-// ---------- drag to resize the side rail ----------
-(() => {
-  const KEY = 'orion_rail_w', MIN = 200, MAX = 420, DEF = 248;
-  const root = document.documentElement;
-  const rail = document.querySelector('.rail');
-  const grip = h('div', { class: 'grip', role: 'separator', tabindex: '0', 'aria-orientation': 'vertical', 'aria-label': 'Resize sidebar' });
-  rail.append(grip);
-  let width = DEF;
-  const set = (w) => {
-    width = Math.min(MAX, Math.max(MIN, Math.round(w)));
-    root.style.setProperty('--rail', width + 'px');
-  };
-  const save = () => { try { localStorage.setItem(KEY, String(width)); } catch { /* ignore */ } };
-  set(Number(localStorage.getItem(KEY)) || DEF);
-  grip.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    root.classList.add('resizing');
-  });
-  grip.addEventListener('pointermove', (e) => { if (grip.hasPointerCapture(e.pointerId)) set(e.clientX); });
-  grip.addEventListener('lostpointercapture', () => { root.classList.remove('resizing'); save(); });
-  grip.addEventListener('dblclick', () => { set(DEF); save(); });
-  grip.addEventListener('keydown', (e) => {
-    const step = { ArrowLeft: -16, ArrowRight: 16 }[e.key];
-    if (step) { e.preventDefault(); set(width + step); save(); }
-  });
-})();

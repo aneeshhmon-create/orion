@@ -9,7 +9,8 @@
   --accent: #a855f7;        /* fills */
   --accent-hot: #e9a8ff;    /* red text / lines on black */
   --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --rail: 248px;
+  --rail: 76px;        /* column the content keeps, always */
+  --rail-open: 248px;  /* width the rail floats out to on hover */
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -556,45 +557,36 @@ button.primary:hover { filter: brightness(1.12); }
 .seg { display: flex; gap: 8px; margin-bottom: 18px; }
 .more { margin-top: 24px; }
 
-/* collapsible rail */
-.collapse { position: absolute; top: 30px; right: 10px; width: 32px; height: 32px; padding: 0; }
-.collapse svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-@media (min-width: 861px) {
-  html.rail-closed .shell { --rail: 76px; }
-  html.rail-closed .rail { padding: 24px 12px; align-items: center; gap: 18px; }
-  html.rail-closed .collapse { position: static; flex: none; }
-  html.rail-closed .collapse svg { transform: rotate(180deg); }
-  html.rail-closed .brand { padding: 0; }
-  html.rail-closed :is(.wordmark, .tabs span, .lock span, .topsearch input) { display: none; }
-  html.rail-closed .topsearch { width: 44px; height: 40px; }
-  html.rail-closed .tabs a { padding: 12px; justify-content: center; }
-  html.rail-closed .lock { align-self: center; }
-}
 @media (max-width: 860px) {
-  .collapse { display: none; }
   .tabs { background: rgba(18,15,31,.94); }
 }
 @media (max-width: 640px) {
   .list { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ── rail: resize + smooth collapse (orion7) ── */
-.grip { position: absolute; top: 0; bottom: 0; right: 0; width: 7px; cursor: col-resize; touch-action: none; }
-.grip:hover, .grip:focus-visible, html.resizing .grip { background: linear-gradient(#a855f7, #ec4899); outline: none; }
-html.resizing { cursor: col-resize; user-select: none; }
+/* ── rail: a slim icon strip that floats open on hover / focus, over the content (nothing reflows) ── */
 @media (min-width: 861px) {
-  :root { --ease: .32s cubic-bezier(.4, 0, .2, 1); }
-  .shell { transition: grid-template-columns var(--ease); }
-  .rail { overflow: hidden; white-space: nowrap; min-width: 0; transition: padding var(--ease); }
-  .tabs a { transition: padding var(--ease), background .15s, color .15s; }
-  .collapse svg { transition: transform var(--ease); }
-  html:not(.rail-closed) :is(.wordmark, .tabs span, .lock span, .topsearch input) { animation: rail-in .32s ease both; }
-  html.resizing .shell { transition: none; }
-  html.rail-closed .grip { display: none; }
+  :root { --ease: .26s cubic-bezier(.4, 0, .2, 1); }
+  .rail {
+    z-index: 40; width: var(--rail); overflow: hidden; white-space: nowrap;
+    padding: 24px 12px; gap: 18px; transition: width var(--ease), box-shadow var(--ease);
+  }
+  .rail:is(:hover, :focus-within) { width: var(--rail-open); box-shadow: inset -1px 0 0 rgba(255,255,255,.04), 24px 0 60px rgba(0,0,0,.5); }
+  /* the strip is 76px with 12px padding, so everything is centred on a 52px track and icons never shift */
+  .brand { padding: 0 9px; }
+  .tabs a { padding: 12px 15px; }
+  .lock { align-self: stretch; justify-content: flex-start; padding: 10px 18px; }
+  .wordmark, .tabs span, .lock span { opacity: 0; transition: opacity .15s; }
+  .rail:is(:hover, :focus-within) :is(.wordmark, .tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
+  .topsearch input { transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
+  .topsearch input::placeholder { transition: opacity .15s; }
+  .rail:not(:hover):not(:focus-within) .topsearch input { color: transparent; caret-color: transparent; padding-right: 0; cursor: pointer; }
+  .rail:not(:hover):not(:focus-within) .topsearch input::placeholder { opacity: 0; }
+  .topsearch { height: 40px; }
+  .topsearch input { height: 100%; }
+  .topsearch button { right: 9px; transition: right var(--ease); }
+  .rail:is(:hover, :focus-within) .topsearch button { right: 5px; }
 }
-@keyframes rail-in { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
-@media (max-width: 860px) { .grip { display: none; } }
-
 
 /* ── Orion branded search loading screen ── */
 .search-loading {
@@ -814,11 +806,11 @@ html.resizing { cursor: col-resize; user-select: none; }
 .topsearch .i-lens { display: none; }
 .topsearch button { display: none; }
 .topsearch.has-text button { display: grid; }
-/* Desktop with the sidebar collapsed: the input is hidden, so the lens is the only way to open search. */
+/* Desktop, rail at rest: the input is hidden, so the lens is what you click to search. */
 @media (min-width: 861px) {
-  html.rail-closed .topsearch button { display: grid; }
-  html.rail-closed .topsearch .i-lens { display: block; }
-  html.rail-closed .topsearch .i-x { display: none; }
+  .rail:not(:hover):not(:focus-within) .topsearch button { display: grid; }
+  .rail:not(:hover):not(:focus-within) .topsearch .i-lens { display: block; }
+  .rail:not(:hover):not(:focus-within) .topsearch .i-x { display: none; }
 }
 
 
