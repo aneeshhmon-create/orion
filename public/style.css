@@ -585,6 +585,8 @@ button.primary:hover { filter: brightness(1.12); }
     opacity: 0; transition: opacity var(--ease);
   }
   .rail.open::before { opacity: 1; }
+  /* while open, the whole column the names slide into counts as the dock, so moving between names never leaves it */
+  .rail.open::after { content: ""; position: fixed; top: 0; bottom: 0; left: 0; width: 230px; z-index: -1; }
 
   /* every dock item is a 52px icon cell that widens on hover; overflow is clipped so it never catches the mouse at rest */
   .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width 0s .15s, color .15s, background .2s; }

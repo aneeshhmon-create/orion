@@ -1620,12 +1620,11 @@ async function boot() {
   const rail = document.querySelector('.rail');
   let hover = false, focus = false, shut = false;
   const sync = () => rail.classList.toggle('open', (hover || focus) && !shut);
-  // only the icons open it, not the logo or the empty strip around them
-  const hot = new Set();
+  // only the icons open it (not the logo or the empty strip); once open, the whole dock area keeps it open
   for (const el of [rail.querySelector('.tabs'), rail.querySelector('.lock')]) {
-    el.addEventListener('pointerenter', () => { hot.add(el); hover = true; sync(); });
-    el.addEventListener('pointerleave', () => { hot.delete(el); if (!hot.size) { hover = false; shut = false; sync(); } });
+    el.addEventListener('pointerenter', () => { hover = true; sync(); });
   }
+  rail.addEventListener('pointerleave', () => { hover = false; shut = false; sync(); });
   // keyboard focus on an icon opens it; a mouse click (which also focuses) and the logo do not
   rail.addEventListener('focusin', (e) => { if (!e.target.closest('.tabs, .lock') || !e.target.matches(':focus-visible')) return; focus = true; sync(); });
   rail.addEventListener('focusout', (e) => { if (!rail.contains(e.relatedTarget)) { focus = false; sync(); } });
