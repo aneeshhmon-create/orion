@@ -197,3 +197,10 @@
   .np .np-time { padding: 0 4px; }
   .np .np-chip { margin: 0 2px; min-width: 42px; padding: 0 8px; }
 }
+
+/* stacking: the control layer no longer forms one block at z-index 4 (which put everything in it, including the
+   seek preview, under the subtitles at 5). Its parts rank on their own: shade < subtitles < bar (+ seek preview) < menus. */
+.np { z-index: auto; }
+.np .np-scrim, .np .np-shield { z-index: 4; }
+.np .np-dock { z-index: 6; }
+.np .np-menu { z-index: 7; }
