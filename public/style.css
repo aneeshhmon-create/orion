@@ -587,24 +587,24 @@ button.primary:hover { filter: brightness(1.12); }
   .rail.open::before { opacity: 1; }
 
   /* every dock item is a 52px icon cell that widens on hover; overflow is clipped so it never catches the mouse at rest */
-  .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width var(--ease), color .15s; }
-  .rail.open :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); }
+  .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width 0s .15s, color .15s, background .2s; }
+  /* widen at once on open (so the pointer can't slip off mid-slide), snap back after the names have faded */
+  .rail.open :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); transition: width 0s, color .15s, background .2s; }
   .tabs { gap: 8px; }
   .tabs a { padding: 12px 12px; gap: 16px; font-size: 19px; border-radius: 14px; }
   .tabs a svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
-  .shell .tabs a, .shell .tabs a:hover, .shell .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
+  .shell .tabs a, .shell .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
   .tabs a { color: #d6d2ee; }
   .tabs a:hover, .tabs a[aria-current="page"] { color: #fff; }
-  .tabs a:hover svg { color: var(--accent-hot); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
   /* names arrive one by one, top to bottom, each sliding in from the left; closing is a plain quick fade */
   .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .lock { --i: 4; }
-  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s, text-shadow .25s; }
-  /* hover glow on the name (and a touch on the icon) */
-  .tabs a:hover span, .lock:hover span { text-shadow: 0 0 6px rgba(214,196,255,.95), 0 0 16px rgba(167,139,250,.85), 0 0 30px rgba(139,92,246,.6), 0 1px 2px #000; }
-  .tabs a:hover svg, .lock:hover .ico { filter: drop-shadow(0 0 7px rgba(167,139,250,.9)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s; }
   .rail.open :is(.tabs span, .lock span) { opacity: 1; animation: dock-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 75ms + 70ms); }
+  /* hover: a soft pill behind the whole item, like a dock highlight */
+  .shell .tabs a:hover, .shell .lock:hover { background: rgba(255,255,255,.09); color: #fff; }
+  .tabs a:hover svg, .lock:hover .ico { color: #fff; }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
   .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
@@ -619,7 +619,6 @@ button.primary:hover { filter: brightness(1.12); }
   .rail:not(.open) .topsearch input::placeholder { opacity: 0; }
 
   .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: #d6d2ee; }
-  .lock:hover { background: transparent; color: #fff; }
   .lock .ico { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
 }
 
