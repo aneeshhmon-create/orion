@@ -600,13 +600,24 @@ html.resizing { cursor: col-resize; user-select: none; }
 .search-loading {
   position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
   overflow: hidden; background:
-    radial-gradient(ellipse at 50% 42%, rgba(126,34,206,.22), transparent 38%),
-    radial-gradient(ellipse at 50% 100%, rgba(219,39,119,.13), transparent 42%),
+    radial-gradient(ellipse 55% 55% at 100% 100%, rgba(91,43,190,.24), transparent 75%),
+    radial-gradient(ellipse 45% 45% at 0% 85%, rgba(104,45,190,.20), transparent 75%),
+    radial-gradient(ellipse at 50% 45%, rgba(110,70,220,.18), transparent 45%),
     #080a18;
+}
+.search-loading::after {
+  content: ""; position: absolute; pointer-events: none;
+  width: 1100px; height: 500px; right: -330px; bottom: -295px;
+  border-radius: 50%; border: 2px solid transparent;
+  background:
+    linear-gradient(#080a18, #080a18) padding-box,
+    linear-gradient(120deg, transparent 5%, rgba(116,55,255,.15) 25%, rgba(151,76,255,.85) 65%, rgba(108,65,255,.25) 95%) border-box;
+  transform: rotate(-23deg); filter: blur(1px);
+  box-shadow: 0 0 20px rgba(126,65,255,.25), 0 0 55px rgba(126,65,255,.15);
 }
 .search-loading::before {
   content: ""; position: absolute; width: min(76vw, 620px); aspect-ratio: 1;
-  border-radius: 50%; background: rgba(168,85,247,.055); filter: blur(75px);
+  border-radius: 50%; background: rgba(139,92,246,.07); filter: blur(75px);
   animation: orion-aura 3.2s ease-in-out infinite alternate;
 }
 .search-loading-inner {
@@ -620,14 +631,14 @@ html.resizing { cursor: col-resize; user-select: none; }
   animation: orion-dot-pulse 1.25s ease-in-out infinite;
 }
 .orion-loader-mark circle:nth-child(1) { animation-delay: 0s; }
-.orion-loader-mark circle:nth-child(2) { fill: #c084fc; animation-delay: .19s; }
+.orion-loader-mark circle:nth-child(2) { fill: #a78bfa; animation-delay: .19s; }
 .orion-loader-mark circle:nth-child(3) { animation-delay: .38s; }
 .search-loading-wordmark {
   margin-top: 2px; color: #f4f4f5; font-size: 25px; line-height: 1;
   font-weight: 800; letter-spacing: -.04em;
 }
 .search-loading-caption {
-  margin-top: 3px; color: rgba(226,216,239,.68); font-size: 14px;
+  margin-top: 3px; color: rgba(200,205,235,.7); font-size: 14px;
   letter-spacing: .025em; animation: orion-caption 1.8s ease-in-out infinite;
 }
 .search-results-enter { animation: orion-results-in .38s ease-out both; }
