@@ -258,10 +258,10 @@ function renderLibrary() {
     return;
   }
 
-  const filter = h('input', { class: 'filter', type: 'search', placeholder: 'Filter queue', value: S.q, 'aria-label': 'Filter queue' });
+  const filter = h('input', { class: 'filter', type: 'search', placeholder: 'Search video', value: S.q, 'aria-label': 'Search video' });
   filter.addEventListener('input', () => { S.q = filter.value; draw(); });
   // a lens that opens into the filter box; it folds back up when left empty
-  const lens = h('button', { type: 'button', class: 'fs-lens', 'aria-label': 'Filter queue' }, svgIcon('', '', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'));
+  const lens = h('button', { type: 'button', class: 'fs-lens', 'aria-label': 'Search video' }, svgIcon('', '', '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'));
   const fwrap = h('div', { class: 'fsearch' + (S.q ? ' open' : '') }, lens, filter);
   lens.addEventListener('click', () => { fwrap.classList.add('open'); filter.focus(); });
   filter.addEventListener('blur', () => { if (!filter.value) fwrap.classList.remove('open'); });
@@ -1626,7 +1626,8 @@ async function boot() {
     el.addEventListener('pointerenter', () => { hot.add(el); hover = true; sync(); });
     el.addEventListener('pointerleave', () => { hot.delete(el); if (!hot.size) { hover = false; shut = false; sync(); } });
   }
-  rail.addEventListener('focusin', () => { focus = true; sync(); });
+  // keyboard focus on an icon opens it; a mouse click (which also focuses) and the logo do not
+  rail.addEventListener('focusin', (e) => { if (!e.target.closest('.tabs, .lock') || !e.target.matches(':focus-visible')) return; focus = true; sync(); });
   rail.addEventListener('focusout', (e) => { if (!rail.contains(e.relatedTarget)) { focus = false; sync(); } });
   rail.querySelector('.tabs').addEventListener('click', (e) => {
     if (!e.target.closest('a')) return;

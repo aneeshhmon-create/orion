@@ -567,7 +567,7 @@ button.primary:hover { filter: brightness(1.12); }
 /* ── rail: GNOME-dock style. Bare icons centred down the left edge; hovering slides the names out
    next to them (no panel, just a dark text shadow) over the content, which never moves. Branding is pinned top-left. ── */
 @media (min-width: 861px) {
-  :root { --ease: .26s cubic-bezier(.4, 0, .2, 1); --dock-item: 188px; --shade: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.8); }
+  :root { --ease: .3s cubic-bezier(.4, 0, .2, 1); --dock-item: 188px; --shade: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.8); }
   /* .shell > .rail beats the glass-panel rules further down; no filter/transform here or the fixed brand would be trapped inside */
   .shell > .rail {
     z-index: 40; padding: 0 12px; justify-content: center; gap: 14px;
@@ -598,8 +598,9 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a:hover svg { color: var(--accent-hot); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
-  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .12s; }
-  .rail.open :is(.tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
+  /* same timing opening and closing */
+  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .2s .08s; }
+  .rail.open :is(.tabs span, .lock span) { opacity: 1; }
 
   .topsearch { height: 48px; margin-bottom: 6px; }
   .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
