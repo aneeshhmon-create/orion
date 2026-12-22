@@ -1,4 +1,4 @@
-:root { color-scheme: light dark; --line: #8884; --dim: #888; --accent: #3a63e0; --bad: #d33; --ok: #1a8f5f; }
+:root { color-scheme: light dark; --line: #8884; --dim: #888; --accent: #f5a623; --bad: #d33; --ok: #1a8f5f; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 12px; font: 14px/1.4 system-ui, sans-serif; }
 header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }

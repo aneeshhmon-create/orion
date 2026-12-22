@@ -17,7 +17,7 @@
 /* bottom shade so the dock reads on bright pictures */
 .np-scrim {
   position: absolute; left: 0; right: 0; bottom: 0; height: 52%;
-  background: linear-gradient(0deg, rgba(10, 6, 22, .72), rgba(10, 6, 22, .28) 50%, transparent);
+  background: linear-gradient(0deg, rgba(10, 9, 6, .72), rgba(10, 9, 6, .28) 50%, transparent);
   transition: opacity .35s;
 }
 .np.idle .np-scrim { opacity: 0; }
@@ -49,17 +49,17 @@
 .np-buf, .np-hov, .np-played { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; width: 0; }
 .np-buf { background: rgba(255, 255, 255, .24); }
 .np-hov { background: rgba(255, 255, 255, .22); }
-.np-played { background: linear-gradient(90deg, #7c3aed, #c084fc 72%, #f0c6ff); }
+.np-played { background: linear-gradient(90deg, #c77d0a, #ffc15e 72%, #ffe3b0); }
 .np-thumb {
   position: absolute; top: 50%; left: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 5px rgba(168, 85, 247, .38), 0 2px 8px rgba(0, 0, 0, .5); transition: transform .15s;
+  box-shadow: 0 0 0 5px rgba(245,166,35, .38), 0 2px 8px rgba(0, 0, 0, .5); transition: transform .15s;
 }
 .np-seek:hover .np-thumb, .np.drag .np-thumb { transform: scale(1.25); }
 
 .np-prev { position: absolute; bottom: 100%; margin-bottom: 8px; transform: translateX(-50%); display: none; flex-direction: column; align-items: center; gap: 5px; pointer-events: none; }
 .np-prev.on { display: flex; }
 .np-prev-frame { display: none; background: #000 no-repeat; border-radius: 10px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 10px 28px rgba(0, 0, 0, .6); }
-.np-prev-time { font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; background: rgba(10, 6, 22, .82); padding: 4px 8px; border-radius: 7px; }
+.np-prev-time { font: 700 13px/1 var(--font); font-variant-numeric: tabular-nums; background: rgba(10, 9, 6, .82); padding: 4px 8px; border-radius: 7px; }
 
 .np-row { display: flex; align-items: center; gap: 2px; }
 .np-spacer { flex: 1; }
@@ -67,8 +67,8 @@
 @media (hover: hover) { .np-b:hover { background: rgba(255, 255, 255, .15); } }
 .np-b:active { transform: scale(.92); }
 .np-skip .np-i { width: 27px; height: 27px; }
-.np-play { width: 44px; height: 44px; margin-right: 4px; background: #fff; color: #1a1030; }
-@media (hover: hover) { .np-play:hover { background: #f1e3ff; transform: scale(1.06); } }
+.np-play { width: 44px; height: 44px; margin-right: 4px; background: #fff; color: #1a1408; }
+@media (hover: hover) { .np-play:hover { background: #fff1d6; transform: scale(1.06); } }
 .np-play .np-i { width: 24px; height: 24px; }
 .np-cc.on { color: var(--accent-hot); }
 .np-cc.on::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-hot); }
@@ -86,7 +86,7 @@
 .np-volw { display: flex; align-items: center; }
 .np-vol {
   -webkit-appearance: none; appearance: none; width: 0; height: 5px; margin: 0; padding: 0; border-radius: 99px; opacity: 0; cursor: pointer;
-  background: linear-gradient(90deg, #c084fc var(--v, 100%), rgba(255, 255, 255, .25) var(--v, 100%));
+  background: linear-gradient(90deg, #ffc15e var(--v, 100%), rgba(255, 255, 255, .25) var(--v, 100%));
   transition: width .2s, opacity .2s, margin .2s;
 }
 .np-volw:hover .np-vol, .np-volw:focus-within .np-vol { width: 84px; opacity: 1; margin: 0 10px 0 4px; }
