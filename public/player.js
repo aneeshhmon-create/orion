@@ -249,6 +249,12 @@ window.GlassPlayer = (function () {
         (pl.playbackRates() || [0.5, 1, 1.5, 2]).forEach((r) => {
           rows.push(mrow(r === 1 ? 'Normal' : r + '×', '', () => { pl.playbackRate(r); closeMenu(); }, { on: r === cur }));
         });
+      } else if (menuName === 'substyle') {
+        const s = sub();
+        rows.push(mrow('Subtitle style', '', null, { head: true }));
+        for (const k of ['size', 'color', 'style']) rows.push(mrow({ size: 'Size', color: 'Color', style: 'Style' }[k], s.fmtLabel(k), () => s.fmtCycle(k)));
+        rows.push(mrow('Reset', '', () => s.fmtReset()));
+        rows.push(mrow('‹ Back', '', () => { menuName = 'subs'; renderMenu(); }));
       } else {
         const s = sub();
         rows.push(mrow('Subtitles', '', null, { head: true }));
@@ -259,6 +265,7 @@ window.GlassPlayer = (function () {
           s.tracks.forEach((t) => rows.push(mrow(t.label, s.loading === t ? '…' : '', () => { s.choose(t); closeMenu(); }, { on: s.active === t })));
           if (s.error) rows.push(mrow(s.error, '', null, { dim: true }));
         }
+        if (s) rows.push(mrow('Appearance', '›', () => { menuName = 'substyle'; renderMenu(); }));
       }
       menu.replaceChildren(...rows);
     }
@@ -275,7 +282,7 @@ window.GlassPlayer = (function () {
     on(document, 'keydown', (e) => { if (e.key === 'Escape' && menuName) closeMenu(); });
 
     const s0 = sub();
-    if (s0) s0.onchange = () => { renderCC(); if (menuName === 'subs') renderMenu(); };
+    if (s0) s0.onchange = () => { renderCC(); if (menuName === 'subs' || menuName === 'substyle') renderMenu(); };
     renderCC();
 
     // ---------- seek preview board ----------

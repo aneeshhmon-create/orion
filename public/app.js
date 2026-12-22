@@ -781,12 +781,45 @@ function parseJson3(d, auto) {
   return cues.filter((c) => c.e - c.s > 0.05);
 }
 
+// look of the overlay: each option is [label, value]; the chosen indexes are remembered
+const SUB_FMT_PREF = 'yt_subs_fmt';
+const SUB_FMT = {
+  size: ['Size', [['Small', .8], ['Medium', 1], ['Large', 1.35], ['Huge', 1.8]]],
+  color: ['Color', [['White', '#fff'], ['Yellow', '#ffe14d'], ['Cyan', '#5eead4'], ['Green', '#86ef6c']]],
+  style: ['Style', [['Box', ['rgba(0,0,0,.72)', 'none']], ['Light box', ['rgba(0,0,0,.35)', 'none']],
+    ['Shadow', ['transparent', '0 1px 3px #000, 0 0 7px #000, 0 0 2px #000']],
+    ['Outline', ['transparent', '-1.5px 0 #000, 1.5px 0 #000, 0 -1.5px #000, 0 1.5px #000, -1px -1px #000, 1px 1px #000, -1px 1px #000, 1px -1px #000']]]],
+};
+const SUB_FMT_DEFAULT = { size: 1, color: 0, style: 0 };
+
 function attachSubtitles(pl, id) {
   const box = h('div', { class: 'yt-subs' });
   pl.el().appendChild(box);
   const sub = { state: 'loading', tracks: [], active: null, loading: null, error: '', cues: [], seq: 0, onchange: null };
   pl.ytSubs = sub;
   const changed = () => { if (sub.onchange) sub.onchange(); };
+
+  // size / color / style of the overlay
+  sub.fmt = { ...SUB_FMT_DEFAULT };
+  try { const f = JSON.parse(localStorage.getItem(SUB_FMT_PREF) || '{}'); for (const k in SUB_FMT_DEFAULT) if (Number.isInteger(f[k]) && SUB_FMT[k][1][f[k]]) sub.fmt[k] = f[k]; } catch { /* ignore */ }
+  const applyFmt = () => {
+    const f = sub.fmt, st = SUB_FMT.style[1][f.style][1];
+    box.style.setProperty('--sub-scale', SUB_FMT.size[1][f.size][1]);
+    box.style.setProperty('--sub-color', SUB_FMT.color[1][f.color][1]);
+    box.style.setProperty('--sub-bg', st[0]);
+    box.style.setProperty('--sub-shadow', st[1]);
+  };
+  sub.fmtLabel = (k) => SUB_FMT[k][1][sub.fmt[k]][0];
+  sub.fmtCycle = (k) => {
+    sub.fmt[k] = (sub.fmt[k] + 1) % SUB_FMT[k][1].length;
+    applyFmt(); changed();
+    try { localStorage.setItem(SUB_FMT_PREF, JSON.stringify(sub.fmt)); } catch { /* ignore */ }
+  };
+  sub.fmtReset = () => {
+    sub.fmt = { ...SUB_FMT_DEFAULT }; applyFmt(); changed();
+    try { localStorage.removeItem(SUB_FMT_PREF); } catch { /* ignore */ }
+  };
+  applyFmt();
 
   sub.choose = async (track) => {
     const my = ++sub.seq;
@@ -950,6 +983,11 @@ function registerSettingsButton() {
         (pl.playbackRates() || [0.5, 1, 1.5, 2]).forEach((r) => {
           rows.push(this.row(r === 1 ? 'Normal' : r + 'x', '', () => { pl.playbackRate(r); toRoot(); }, { on: r === cur }));
         });
+      } else if (this.view === 'substyle') {
+        const sub = pl.ytSubs;
+        rows.push(this.row('Subtitle style', '', () => { this.view = 'subs'; this.render(); }, { head: true }));
+        for (const k of ['size', 'color', 'style']) rows.push(this.row(SUB_FMT[k][0], sub.fmtLabel(k), () => sub.fmtCycle(k)));
+        rows.push(this.row('Reset', '', () => sub.fmtReset()));
       } else if (this.view === 'subs') {
         const sub = pl.ytSubs;
         rows.push(this.row('Subtitles', '', toRoot, { head: true }));
@@ -959,6 +997,7 @@ function registerSettingsButton() {
           rows.push(this.row(t.label, busy ? '…' : '', () => { sub.choose(t); toRoot(); }, { on: sub.active === t }));
         });
         if (sub.error) rows.push(this.row(sub.error, '', () => {}));
+        rows.push(this.row('Appearance', '', () => { this.view = 'substyle'; this.render(); }, { chev: true }));
       } else {
         const rate = pl.playbackRate();
         rows.push(this.row('Playback speed', rate === 1 ? 'Normal' : rate + 'x', () => { this.view = 'speed'; this.render(); }, { chev: true }));
