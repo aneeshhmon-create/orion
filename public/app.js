@@ -3,6 +3,7 @@
 // ---------- tiny helpers ----------
 const $app = document.getElementById('app');
 const TOKEN_KEY = 'yt_token';
+const FROM_KEY = 'yt_from';
 const LOCAL_PROG = 'yt_progress_backup';
 
 function h(tag, attrs, ...kids) {
@@ -1109,7 +1110,11 @@ function renderWatch(id) {
 
   const pl = playlistOf(id);
   $app.replaceChildren(
-    h('button', { class: 'back', onclick: () => { history.back(); } }, ico('back'), 'Back'),
+    h('button', { class: 'back', onclick: () => {
+      let from = ''; try { from = sessionStorage.getItem(FROM_KEY) || ''; } catch { /* ignore */ }
+      // straight to where you came from; opened by link: the video's playlist, else the queue
+      location.hash = from || (pl ? '#/playlist/' + pl.id : '#/');
+    } }, ico('back'), 'Back'),
     h('div', { class: 'watch-layout' + (pl ? ' has-pl' : '') },
       h('div', { class: 'watch-main' },
         iframeWrap,
@@ -1555,6 +1560,9 @@ function markTab() {
 function route() {
   // while watching, the side rail goes away so nothing else is a click away
   document.documentElement.classList.toggle('theatre', /^#\/watch\//.test(location.hash) && !!localStorage.getItem(TOKEN_KEY));
+  // Remember the last page that is not a video, so Back on the watch page returns there however many
+  // videos (e.g. through the playlist sidebar) were opened in between.
+  if (!/^#\/watch\//.test(location.hash)) { try { sessionStorage.setItem(FROM_KEY, location.hash || '#/'); } catch { /* ignore */ } }
   paintThemeColor();
   markTab();
   document.documentElement.classList.remove('locked');
