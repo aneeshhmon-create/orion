@@ -134,9 +134,10 @@
 @media (prefers-reduced-motion: reduce) { .np *, .np { transition: none !important; } }
 
 /* ═══ Docked glass bar ═══
-   The control bar is no longer a floating pill over the picture: it owns a band at the bottom of the player
-   (--bar) and the picture is fitted into the space above it. Works the same in fullscreen. */
-.playerwrap.np-wrap { --bar: 84px; box-sizing: content-box; padding-bottom: var(--bar); }
+   The control bar is no longer a floating pill: it is a full-width glass strip flush with the bottom edge,
+   and it fades away when idle while playing. --dock is its height. (--bar is a reserved band under the picture
+   for layouts that want one; 0 here, so the picture fills the player.) */
+.playerwrap.np-wrap { --bar: 0px; --dock: 84px; }
 .video-js.np-on { --crop: calc((100% - var(--bar)) * .25); }
 .video-js.np-on iframe {
   height: calc(100% - var(--bar) + var(--crop) * 2) !important;
@@ -146,20 +147,18 @@
   top: calc((100% - var(--bar)) / 2 - (100% - var(--bar) + var(--crop) * 2) / var(--S) / 2) !important;
 }
 .video-js.np-on .yt-cover { bottom: var(--bar); }
-.np .np-scrim { display: none; }
 .np .np-shield { bottom: var(--bar); }
 
 .np .np-dock {
-  left: 0; right: 0; bottom: 0; height: var(--bar); padding: 8px 20px 6px; border-radius: 0;
+  left: 0; right: 0; bottom: 0; height: var(--dock); padding: 8px 20px 6px; border-radius: 0;
   background: linear-gradient(180deg, rgba(34,30,82,.78), rgba(10,11,30,.94));
   border: 0; border-top: 1px solid rgba(190,180,255,.2);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -10px 30px rgba(20,10,70,.35);
   -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
 }
-/* the bar never hides */
-.np.idle .np-dock, .np .np-dock { opacity: 1; transform: none; }
-.np.idle .np-dock { pointer-events: auto; }
-.video-js.np-on.np-on.np-idle.vjs-playing { cursor: default; }
+/* hides when idle (playing and the pointer is still) */
+.np.idle .np-dock { opacity: 0; transform: translateY(100%); pointer-events: none; }
+.np .np-scrim { display: block; height: 40%; }
 
 /* seek line: violet, with a soft glow on the played part */
 .np .np-track { background: rgba(190,180,255,.18); }
@@ -177,21 +176,21 @@
 
 /* menus: same glass as the rest of the app, sitting just above the bar */
 .np .np-menu {
-  right: 16px; bottom: calc(var(--bar) + 10px); max-height: calc(100% - var(--bar) - 24px);
+  right: 16px; bottom: calc(var(--dock) + 10px); max-height: calc(100% - var(--dock) - 24px);
   background: linear-gradient(160deg, rgba(40,36,90,.8), rgba(14,14,36,.9)); border-color: rgba(190,180,255,.2);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 22px 60px rgba(0,0,0,.6);
   -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
 }
 
-/* subtitles sit just above the picture's bottom edge and stay put */
-.video-js.np-on.np-on .yt-subs, .video-js.np-on.np-on.np-idle .yt-subs { bottom: calc(var(--bar) + 18px); transition: none; }
+/* subtitles ride above the bar and drop down when it hides */
+.video-js.np-on.np-on .yt-subs { bottom: calc(var(--dock) + 18px); transition: bottom .2s ease 0s; }
+.video-js.np-on.np-on.np-idle .yt-subs { bottom: 28px; transition: bottom .2s ease .24s; }
 
 @media (max-width: 700px) {
-  .playerwrap.np-wrap { --bar: 74px; }
+  .playerwrap.np-wrap { --dock: 74px; }
   .np .np-dock { padding: 6px 10px 4px; }
   .np .np-menu { right: 10px; }
 }
-@media (orientation: landscape) and (max-height: 520px) { .playerwrap.np-wrap { box-sizing: border-box; } }
 @media (max-width: 480px) {
   .np .np-b { width: 34px; height: 34px; }
   .np .np-play { width: 38px; height: 38px; margin-right: 2px; }
