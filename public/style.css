@@ -44,15 +44,6 @@ img { display: block; }
 .mark circle { fill: var(--ink); }
 .mark .hot { fill: var(--accent); }
 
-.topsearch { position: relative; }
-.topsearch input { width: 100%; padding-right: 46px; }
-.topsearch button {
-  position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
-  width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: transparent; color: var(--muted);
-}
-.topsearch button:hover { color: var(--ink); background: var(--s2); }
-
 .tabs { display: flex; flex-direction: column; gap: 2px; }
 .tabs a {
   position: relative; display: flex; align-items: center; gap: 14px;
@@ -445,22 +436,6 @@ body.vjs-full-window { overflow: hidden; }
 }
 /* phones and small windows: rail becomes a top bar, tabs sink to the bottom */
 @media (max-width: 860px) {
-  /* Keep global video search visible in the mobile top bar. */
-  .rail .topsearch {
-    display: flex !important;
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    visibility: visible;
-    opacity: 1;
-  }
-  .rail .topsearch input {
-    display: block !important;
-    flex: 1 1 0;
-    width: 100%;
-    min-width: 0;
-    visibility: visible;
-  }
   .shell { display: block; }
   .rail {
     position: sticky; top: 0; z-index: 20; height: auto; flex-direction: row; align-items: center; gap: 12px;
@@ -469,7 +444,6 @@ body.vjs-full-window { overflow: hidden; }
   }
   .brand { padding: 0; }
   .brand .wordmark { display: none; }
-  .topsearch { flex: 1; min-width: 0; }
   .lock { margin: 0; padding: 0; width: 42px; height: 42px; justify-content: center; border-radius: 50%; border: 1px solid var(--line); }
   .lock span { display: none; }
   .tabs {
@@ -589,9 +563,9 @@ button.primary:hover { filter: brightness(1.12); }
   .rail.open::after { content: ""; position: fixed; top: 0; bottom: 0; left: 0; width: 230px; z-index: -1; }
 
   /* every dock item is a 52px icon cell that widens on hover; overflow is clipped so it never catches the mouse at rest */
-  .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width 0s .15s, color .15s, background .2s; }
+  .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width 0s .15s, color .15s, background .2s; }
   /* widen at once on open (so the pointer can't slip off mid-slide), snap back after the names have faded */
-  .rail.open :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); transition: width 0s, color .15s, background .2s; }
+  .rail.open :is(.tabs a, .lock) { width: var(--dock-item); transition: width 0s, color .15s, background .2s; }
   .tabs { gap: 8px; }
   .tabs a { padding: 12px 12px; gap: 16px; font-size: 19px; border-radius: 14px; }
   .tabs a svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
@@ -607,18 +581,6 @@ button.primary:hover { filter: brightness(1.12); }
   /* hover: a soft pill behind the whole item, like a dock highlight */
   .shell .tabs a:hover, .shell .lock:hover { background: rgba(255,255,255,.09); color: #fff; }
   .tabs a:hover svg, .lock:hover .ico { color: #fff; }
-
-  .topsearch { height: 48px; margin-bottom: 6px; }
-  .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
-  .topsearch input::placeholder { transition: opacity .15s; }
-  .topsearch button { right: 9px; width: 34px; height: 34px; transition: right var(--ease); color: #d6d2ee; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
-  .topsearch button svg { width: 22px; height: 22px; }
-  .rail.open .topsearch button { right: 5px; filter: none; }
-  .rail:not(.open) .topsearch input {
-    color: transparent; caret-color: transparent; padding-right: 0; cursor: pointer;
-    background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
-  .rail:not(.open) .topsearch input::placeholder { opacity: 0; }
 
   .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: #d6d2ee; }
   .lock .ico { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
@@ -837,18 +799,6 @@ button.primary:hover { filter: brightness(1.12); }
      which then sat on top of the search box. Solid bar instead of blur. */
   .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: #080a18; }
 }
-.topsearch input::-webkit-search-cancel-button { display: none; }   /* our own X replaces the native one */
-/* The button is only a clear (X) button: hidden until something is typed, no lens. */
-.topsearch .i-lens { display: none; }
-.topsearch button { display: none; }
-.topsearch.has-text button { display: grid; }
-/* Desktop, rail at rest: the input is hidden, so the lens is what you click to search. */
-@media (min-width: 861px) {
-  .rail:not(.open) .topsearch button { display: grid; }
-  .rail:not(.open) .topsearch .i-lens { display: block; }
-  .rail:not(.open) .topsearch .i-x { display: none; }
-}
-
 
 /* ── Landscape on notched iPhones: keep everything inside the safe area ────────────────
    index.html uses viewport-fit=cover, so in landscape the page runs under the Dynamic Island
@@ -1044,7 +994,7 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
   background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi), 0 18px 50px rgba(30,15,100,.3);
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
-.topsearch input, .filter, input[type=search] {
+.filter, input[type=search] {
   background: var(--glass); border-color: var(--glass-line); box-shadow: var(--glass-hi);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
@@ -1177,3 +1127,6 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 .fs-clear svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .fsearch.open.has-text .fs-clear { display: grid; }
 @media (max-width: 860px) { .fs-clear { width: 30px; height: 30px; right: 6px; } }
+
+/* YouTube's hqdefault thumbnails are 4:3 with black bars baked in; zoom past them where the row's box is taller than 16:9 */
+@media (max-width: 640px) { .list .item .thumb img.hq { transform: scale(1.22); } }
