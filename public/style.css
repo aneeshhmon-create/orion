@@ -586,6 +586,18 @@ button.primary:hover { filter: brightness(1.12); }
   .topsearch input { height: 100%; }
   .topsearch button { right: 9px; transition: right var(--ease); }
   .rail:is(:hover, :focus-within) .topsearch button { right: 5px; }
+  /* at rest: GNOME-dock style, bare icons on the page, no panel at all; the glass panel appears only while open */
+  .rail { transition: width var(--ease), box-shadow var(--ease), background var(--ease), border-color var(--ease); }
+  .rail:not(:hover):not(:focus-within) {
+    background: transparent; border-right-color: transparent; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .rail:not(:hover):not(:focus-within) .topsearch input {
+    background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
+  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"]::before { left: 3px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
+  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 6px var(--glow)); }
 }
 
 /* ── Orion branded search loading screen ── */
