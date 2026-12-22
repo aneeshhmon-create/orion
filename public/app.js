@@ -776,6 +776,8 @@ function parseJson3(d, auto) {
     const words = c.t.split(/\s+/).length;
     c.e = Math.max(c.e + 0.6, c.s + Math.min(1 + words * 0.3, 6));
   }
+  // then keep each line up until the next one replaces it, but never more than 3s past its own end
+  for (let i = 0; i < cues.length - 1; i++) cues[i].e = Math.max(cues[i].e, Math.min(cues[i + 1].s, cues[i].e + 3));
   return cues.filter((c) => c.e - c.s > 0.05);
 }
 
