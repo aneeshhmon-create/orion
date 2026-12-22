@@ -564,40 +564,51 @@ button.primary:hover { filter: brightness(1.12); }
   .list { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ── rail: a slim icon strip that floats open on hover / focus, over the content (nothing reflows) ── */
+/* ── rail: GNOME-dock style. Bare icons centred down the left edge; hovering slides the names out
+   next to them (no panel, just a dark text shadow) over the content, which never moves. Branding is pinned top-left. ── */
 @media (min-width: 861px) {
-  :root { --ease: .26s cubic-bezier(.4, 0, .2, 1); }
-  .rail {
-    z-index: 40; width: var(--rail); overflow: hidden; white-space: nowrap;
-    padding: 24px 12px; gap: 18px; transition: width var(--ease), box-shadow var(--ease);
+  :root { --ease: .26s cubic-bezier(.4, 0, .2, 1); --dock-item: 188px; --shade: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.95), 0 0 22px rgba(0,0,0,.8); }
+  /* .shell > .rail beats the glass-panel rules further down; no filter/transform here or the fixed brand would be trapped inside */
+  .shell > .rail {
+    z-index: 40; padding: 0 12px; justify-content: center; gap: 14px;
+    background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  .rail:is(:hover, :focus-within) { width: var(--rail-open); box-shadow: inset -1px 0 0 rgba(255,255,255,.04), 24px 0 60px rgba(0,0,0,.5); }
-  /* the strip is 76px with 12px padding, so everything is centred on a 52px track and icons never shift */
-  .brand { padding: 0 9px; }
-  .tabs a { padding: 12px 15px; }
-  .lock { align-self: stretch; justify-content: flex-start; padding: 10px 18px; }
-  .wordmark, .tabs span, .lock span { opacity: 0; transition: opacity .15s; }
-  .rail:is(:hover, :focus-within) :is(.wordmark, .tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
-  .topsearch input { transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
+  #app { padding-top: 72px; }
+  html.theatre #app { padding-top: 28px; }
+
+  .brand { position: fixed; top: 20px; left: 22px; z-index: 41; padding: 0; gap: 10px; }
+  .brand .wordmark { text-shadow: var(--shade); }
+
+  /* every dock item is a 52px icon cell that widens on hover; overflow is clipped so it never catches the mouse at rest */
+  .topsearch, .tabs a, .lock { width: 52px; overflow: hidden; white-space: nowrap; transition: width var(--ease), color .15s; }
+  .rail:hover :is(.topsearch, .tabs a, .lock), .rail:focus-within :is(.topsearch, .tabs a, .lock) { width: var(--dock-item); }
+  .tabs { gap: 8px; }
+  .tabs a { padding: 12px 12px; gap: 16px; font-size: 19px; border-radius: 14px; }
+  .tabs a svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+  .shell .tabs a, .shell .tabs a:hover, .shell .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
+  .tabs a { color: #d6d2ee; }
+  .tabs a:hover, .tabs a[aria-current="page"] { color: #fff; }
+  .tabs a:hover svg { color: var(--accent-hot); }
+  .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+  .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
+  .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .12s; }
+  .rail:is(:hover, :focus-within) :is(.tabs span, .lock span) { opacity: 1; transition: opacity .2s .08s; }
+
+  .topsearch { height: 48px; margin-bottom: 6px; }
+  .topsearch input { height: 100%; padding-left: 18px; transition: padding var(--ease), border-color .2s, box-shadow .2s, background .2s; }
   .topsearch input::placeholder { transition: opacity .15s; }
-  .rail:not(:hover):not(:focus-within) .topsearch input { color: transparent; caret-color: transparent; padding-right: 0; cursor: pointer; }
-  .rail:not(:hover):not(:focus-within) .topsearch input::placeholder { opacity: 0; }
-  .topsearch { height: 40px; }
-  .topsearch input { height: 100%; }
-  .topsearch button { right: 9px; transition: right var(--ease); }
-  .rail:is(:hover, :focus-within) .topsearch button { right: 5px; }
-  /* at rest: GNOME-dock style, bare icons on the page, no panel at all; the glass panel appears only while open */
-  .rail { transition: width var(--ease), box-shadow var(--ease), background var(--ease), border-color var(--ease); }
-  .rail:not(:hover):not(:focus-within) {
-    background: transparent; border-right-color: transparent; box-shadow: none;
-    -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
+  .topsearch button { right: 9px; width: 34px; height: 34px; transition: right var(--ease); color: #d6d2ee; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+  .topsearch button svg { width: 22px; height: 22px; }
+  .rail:is(:hover, :focus-within) .topsearch button { right: 5px; filter: none; }
   .rail:not(:hover):not(:focus-within) .topsearch input {
+    color: transparent; caret-color: transparent; padding-right: 0; cursor: pointer;
     background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
-  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
-  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"]::before { left: 3px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
-  .rail:not(:hover):not(:focus-within) .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 6px var(--glow)); }
+  .rail:not(:hover):not(:focus-within) .topsearch input::placeholder { opacity: 0; }
+
+  .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: #d6d2ee; }
+  .lock:hover { background: transparent; color: #fff; }
+  .lock .ico { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
 }
 
 /* ── Orion branded search loading screen ── */
