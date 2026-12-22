@@ -1088,6 +1088,8 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 .sp-form.has-text .sp-clear { display: grid; }
 /* the loader sits under the input instead of covering the page */
 .sp-results .search-loading { position: relative; inset: auto; z-index: auto; min-height: 340px; background: none; border-radius: 20px; }
+/* the full-screen version's corner arc is a solid fill that would cover the logo in this smaller box */
+.sp-results .search-loading::after { display: none; }
 @media (max-width: 860px) {
   .rail .lock { margin-left: auto; }
   .sp-form { margin-bottom: 24px; }
