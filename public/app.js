@@ -767,8 +767,12 @@ function parseJson3(d) {
     cues.push({ s, e: s + (ev.dDurationMs || 2000) / 1000, t: text });
   }
   cues.sort((a, b) => a.s - b.s);
-  // auto-generated captions overlap; end each line when the next one starts
-  for (let i = 0; i < cues.length - 1; i++) if (cues[i].e > cues[i + 1].s) cues[i].e = cues[i + 1].s;
+  // YouTube's end times are often too early (the last word vanishes, or the next line's first word is
+  // missed). Keep every line up on screen for long enough to read, and a little past its end.
+  for (const c of cues) {
+    const words = c.t.split(/\s+/).length;
+    c.e = Math.max(c.e + 0.35, c.s + Math.min(1 + words * 0.3, 6));
+  }
   return cues.filter((c) => c.e - c.s > 0.05);
 }
 
@@ -810,8 +814,11 @@ function attachSubtitles(pl, id) {
     if (sub.active && sub.cues.length) {
       const t = pl.currentTime() || 0, c = sub.cues;
       let lo = 0, hi = c.length - 1, hit = -1;
-      while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].s <= t) { hit = m; lo = m + 1; } else hi = m - 1; }
-      if (hit >= 0 && t < c[hit].e) text = c[hit].t;
+      while (lo <= hi) { const m = (lo + hi) >> 1; if (c[m].s <= t + 0.15) { hit = m; lo = m + 1; } else hi = m - 1; }
+      // lines can now overlap: show the latest one, plus the previous one if it is still up
+      const live = [];
+      for (let i = hit; i >= 0 && i > hit - 4; i--) if (t < c[i].e && !live.some((x) => x.t === c[i].t)) live.unshift(c[i]);
+      text = live.slice(-2).map((x) => x.t).join('\n');
     }
     if (text === last) return;
     last = text;
