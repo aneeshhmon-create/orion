@@ -122,6 +122,7 @@ async function loadAll() {
 // ---------- login ----------
 function showLogin(msg) {
   stopPlayer();
+  if (window.Music) Music.lock();
   document.documentElement.classList.remove('theatre');
   document.documentElement.classList.add('locked');
   const input = h('input', { type: 'password', placeholder: 'Enter password', autocomplete: 'current-password' });
@@ -1064,6 +1065,7 @@ function renderWatch(id) {
   const v = findVideo(id);
   if (!v) { location.hash = '#/'; return; }
   stopPlayer();
+  if (window.Music) Music.pause();             // one thing at a time: the video takes over from the music
   curId = id;
   document.title = v.title;
 
@@ -1574,6 +1576,7 @@ function markTab() {
   const tab = /^#\/(playlists|playlist\/)/.test(hash) ? 'playlists'
     : /^#\/stats/.test(hash) ? 'stats'
     : /^#\/search/.test(hash) ? 'search'
+    : /^#\/music/.test(hash) ? 'music'
     : /^#\/watch\//.test(hash) ? '' : 'queue';
   document.querySelectorAll('#tabs a').forEach((a) => {
     if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1600,6 +1603,9 @@ function route() {
   const chanMatch = location.hash.match(/^#\/channel\/(v~[A-Za-z0-9_-]{11}|UC[A-Za-z0-9_-]{22})$/);
   if (chanMatch) return renderChannel(chanMatch[1]);
   if (location.hash === '#/search') return renderSearch('');
+  if (/^#\/music(\/search)?\/?$/.test(location.hash)) return Music.render(location.hash.includes('search') ? 'search' : 'library');
+  const musicMatch = location.hash.match(/^#\/music\/search\/(.+)$/);
+  if (musicMatch) { let q = ''; try { q = decodeURIComponent(musicMatch[1]); } catch { q = musicMatch[1]; } return Music.render('search', q); }
   const searchMatch = location.hash.match(/^#\/search\/(.+)$/);
   if (searchMatch) { let q = ''; try { q = decodeURIComponent(searchMatch[1]); } catch { q = searchMatch[1]; } return renderSearch(q); }
   renderLibrary();

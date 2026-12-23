@@ -1,6 +1,7 @@
 // Tests /api/search with a stubbed YouTube Data API (no network, no real key).
 import assert from 'node:assert/strict';
 import { onRequestGet as search } from '../functions/api/search.js';
+import { onRequestGet as musicGet, onRequestPost as musicPost } from '../functions/api/music.js';
 import { extractId, parseISODuration } from '../lib/util.js';
 
 const store = new Map([['videos', JSON.stringify([{ id: 'inlibrary01' }])]]);
@@ -13,8 +14,10 @@ const env = {
   },
 };
 
+const calls = [];
 globalThis.fetch = async (url) => {
   const u = String(url);
+  calls.push(u);
   const ok = (body) => new Response(JSON.stringify(body), { status: 200 });
   if (u.includes('/search?')) {
     return ok({ items: ['longvideo01', 'shortvideo1', 'inlibrary01', 'noembed0001', 'livestream1'].map((id) => ({ id: { kind: 'youtube#video', videoId: id } })) });
@@ -52,6 +55,32 @@ assert.equal(r.caps.searches_left, 0);
 
 const locked = await search({ request: req, env });
 assert.equal(locked.status, 429, 'third search is locked out');
+
+// /api/music: save, no duplicates, remove
+const post = (body) => musicPost({ request: new Request('https://x/api/music', { method: 'POST', body: JSON.stringify(body) }), env }).then((x) => x.json());
+let m = await post({ action: 'add', id: 'song0000001', title: '  Song   One ', channel: 'Artist - Topic', duration: 200.7 });
+assert.equal(m.track.title, 'Song One');
+assert.equal(m.track.duration, 200);
+m = await post({ action: 'add', id: 'song0000002', title: 'Song Two' });
+assert.deepEqual(m.tracks.map((t) => t.id), ['song0000002', 'song0000001'], 'newest first');
+m = await post({ action: 'add', id: 'song0000001', title: 'again' });
+assert.equal(m.duplicate, true);
+assert.equal(m.tracks.length, 2);
+m = await post({ action: 'remove', id: 'song0000002' });
+assert.deepEqual(m.tracks.map((t) => t.id), ['song0000001']);
+assert.equal((await musicPost({ request: new Request('https://x/api/music', { method: 'POST', body: '{"action":"add","id":"bad"}' }), env })).status, 400);
+assert.deepEqual((await (await musicGet({ env })).json()).tracks.map((t) => t.id), ['song0000001']);
+
+// music search: Music category, songs only, "in library" means saved music
+env.DAILY_SEARCH_CAP = '10';
+calls.length = 0;
+store.set('music', JSON.stringify([{ id: 'longvideo01' }]));
+r = await (await search({ request: new Request('https://x/api/search?q=song&music=1'), env })).json();
+const first = new URL(calls.find((u) => u.includes('/search?')));
+assert.equal(first.searchParams.get('videoCategoryId'), '10');
+assert.equal(first.searchParams.get('type'), 'video');
+assert.equal(r.results.find((v) => v.id === 'longvideo01').in_library, true);
+assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'video queue does not count as saved music');
 
 assert.equal(extractId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5'), 'dQw4w9WgXcQ');
 assert.equal(extractId('https://youtu.be/dQw4w9WgXcQ?si=x'), 'dQw4w9WgXcQ');

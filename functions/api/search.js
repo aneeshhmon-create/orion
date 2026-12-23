@@ -47,17 +47,21 @@ async function handle({ request, env }, tally) {
     return json({ error: `Search is locked until tomorrow (limit ${caps.search_cap}/day).`, caps }, 429);
   }
 
-  const minSeconds = Number.isFinite(parseInt(env.MIN_SECONDS, 10)) ? parseInt(env.MIN_SECONDS, 10) : 0;
-  const inLib = new Set(((await env.YT.get('videos', 'json')) || []).map((v) => v.id));
+  // music=1 (the Music tab): songs only. Category 10 is YouTube's "Music"; it needs type=video, so no
+  // playlists, and "in library" means in your saved music rather than the video queue.
+  const music = new URL(request.url).searchParams.get('music') === '1';
+  const minSeconds = music ? 0 : (Number.isFinite(parseInt(env.MIN_SECONDS, 10)) ? parseInt(env.MIN_SECONDS, 10) : 0);
+  const inLib = new Set(((await env.YT.get(music ? 'music' : 'videos', 'json')) || []).map((v) => v.id));
 
   const sp = new URLSearchParams({
     part: 'snippet',
-    type: 'video,playlist',
+    type: music ? 'video' : 'video,playlist',
     q,
     maxResults: '50',
     safeSearch: 'none',
     key: env.YT_API_KEY,
   });
+  if (music) sp.set('videoCategoryId', '10');
 
   const results = [];
   const seen = new Set();
@@ -72,8 +76,9 @@ async function handle({ request, env }, tally) {
       break; // keep what earlier pages gave us
     }
     if (pages === 0 && !(sd.items || []).length) {
-      // Some queries come back empty with type=video,playlist; retry as plain video search.
+      // Some queries come back empty with type=video,playlist (or in the Music category); retry as plain video search.
       sp.set('type', 'video');
+      sp.delete('videoCategoryId');
       sr = await fetch('https://www.googleapis.com/youtube/v3/search?' + sp);
       if (sr.ok) tally.calls++;
       sd = await sr.json().catch(() => ({}));
@@ -128,7 +133,8 @@ async function handle({ request, env }, tally) {
         const duration = parseISODuration(v?.contentDetails?.duration);
         if (v && duration < minSeconds) continue;
         const vertical = isVertical(v);
-        if (vertical) verticalCount++; else visible++;
+        if (vertical) verticalCount++;
+        if (!vertical || music) visible++;   // songs: a portrait upload is still a song, no extra page for it
         results.push({
           kind: 'video',
           id,

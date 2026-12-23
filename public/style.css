@@ -575,7 +575,7 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
   /* names arrive one by one, top to bottom, each sliding in from the left; closing is a plain quick fade */
-  .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .lock { --i: 4; }
+  .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .tabs a:nth-child(5) { --i: 4; } .lock { --i: 5; }
   .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s; }
   .rail.open :is(.tabs span, .lock span) { opacity: 1; animation: dock-in .3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 75ms + 70ms); }
   /* hover: a soft pill behind the whole item, like a dock highlight */
@@ -1023,13 +1023,13 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 }
 .sp-form:focus-within { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(139,92,246,.25), 0 0 28px rgba(139,92,246,.2); }
 .sp-lens { position: absolute; left: 22px; width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
-.sp-form input#topq {
+.sp-form input#topq, .sp-form input#musicq {
   flex: 1; min-width: 0; height: 58px; padding: 0 64px 0 56px; font-size: 18px;
   background: transparent; border: 0; border-radius: 999px; box-shadow: none; outline: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.sp-form input#topq:focus { background: transparent; box-shadow: none; }
-.sp-form input#topq::-webkit-search-cancel-button { display: none; }
+.sp-form input#topq:focus, .sp-form input#musicq:focus { background: transparent; box-shadow: none; }
+.sp-form input#topq::-webkit-search-cancel-button, .sp-form input#musicq::-webkit-search-cancel-button { display: none; }
 .sp-clear {
   position: absolute; right: 10px; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%;
   display: none; place-items: center; background: var(--s2); color: var(--muted);
@@ -1039,7 +1039,7 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 @media (max-width: 860px) {
   .rail .lock { margin-left: auto; }
   .sp-form { margin-bottom: 24px; }
-  .sp-form input#topq { height: 50px; font-size: 16px; }
+  .sp-form input#topq, .sp-form input#musicq { height: 50px; font-size: 16px; }
 }
 
 /* Home: the queue filter is a lens that opens into the input */
@@ -1123,3 +1123,189 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 .fs-clear svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .fsearch.open.has-text .fs-clear { display: grid; }
 @media (max-width: 860px) { .fs-clear { width: 30px; height: 30px; right: 6px; } }
+
+/* ══ Music: audio-only player ══════════════════════════════════════════════════════════════════════ */
+
+/* The YouTube player behind the music. Kept on the page (players that are removed or display:none stop),
+   but invisible and unclickable. .tap shows it for the one tap some browsers (iPhone) need to start sound. */
+.mp-host {
+  position: fixed; right: 0; bottom: 0; width: 240px; height: 200px; z-index: -2;
+  opacity: 0; pointer-events: none; overflow: hidden;
+}
+.mp-host iframe { width: 100%; height: 100%; border: 0; display: block; }
+.mp-tapnote { display: none; }
+.mp-host.tap {
+  z-index: 60; opacity: 1; pointer-events: auto; height: auto; right: 16px;
+  bottom: calc(var(--mbar-h, 90px) + var(--tabs-h, 0px) + 12px);
+  padding: 10px; border-radius: 16px; background: #11132b; border: 1px solid rgba(168,85,247,.6);
+  box-shadow: 0 18px 50px rgba(0,0,0,.6);
+}
+.mp-host.tap .mp-tapnote { display: block; width: 220px; margin: 0 0 8px; font-size: 13px; line-height: 1.35; color: var(--ink); }
+.mp-host.tap iframe { width: 220px; height: 124px; border-radius: 10px; }
+
+/* small icons shared by the bar and the rows */
+.mi { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ── the bar at the bottom ── */
+.mbar {
+  position: fixed; left: 0; right: 0; bottom: var(--tabs-h, 0px); z-index: 38;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); align-items: center; gap: 16px;
+  padding: 12px 22px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(22px + env(safe-area-inset-left, 0px)); padding-right: calc(22px + env(safe-area-inset-right, 0px));
+  background: rgba(12,12,30,.86); border-top: 1px solid rgba(160,150,255,.16);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: 0 -10px 40px rgba(0,0,0,.35);
+}
+html.theatre .mbar, html.locked .mbar, body.vjs-full-window .mbar { display: none; }
+html.has-music:not(.theatre):not(.locked) #app { padding-bottom: calc(var(--mbar-h, 90px) + var(--tabs-h, 0px) + 48px); }
+
+.mb-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mb-artlink { flex: none; display: block; border-radius: 8px; }
+.mb-art { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--s2); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+.mb-meta { min-width: 0; }
+.mb-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-artist { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+button.mb-b { padding: 0; width: 36px; height: 36px; border: 0; border-radius: 50%; color: #d6d2ee; background: transparent; flex: none; }
+button.mb-b:hover { color: #fff; background: rgba(255,255,255,.07); }
+button.mb-b.on { color: var(--accent-hot); }
+button.mb-mode { position: relative; }
+button.mb-mode.on::after { content: ""; position: absolute; bottom: 2px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-hot); }
+button.mb-mode .mi { width: 18px; height: 18px; }
+button.mb-save .mi { width: 22px; height: 22px; }
+button.mb-save.on, .trk-act.save.on { color: #c4a8ff; }
+button.mb-play { width: 42px; height: 42px; background: #fff; color: #0b0b1a; }
+button.mb-play:hover { background: #fff; color: #0b0b1a; transform: scale(1.06); }
+button.mb-play .mi { width: 20px; height: 20px; }
+.mbar.buffering .mb-play { animation: mb-pulse 1s ease-in-out infinite; }
+@keyframes mb-pulse { 50% { box-shadow: 0 0 0 6px rgba(168,85,247,.35); } }
+
+.mb-center { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.mb-ctrls { display: flex; align-items: center; gap: 10px; }
+.mb-prog { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 620px; }
+.mb-t { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 38px; text-align: center; }
+
+.mb-seek { position: relative; flex: 1; height: 18px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.mb-seek:focus-visible { outline-offset: 4px; border-radius: 4px; }
+.mb-track { position: relative; width: 100%; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); }
+.mb-buf, .mb-played { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.mb-buf { background: rgba(255,255,255,.16); }
+.mb-played { background: #fff; }
+.mb-seek:hover .mb-played, .mbar.drag .mb-played { background: linear-gradient(90deg, #8b5cf6, #db2777); }
+.mb-knob {
+  position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); opacity: 0; transition: opacity .15s;
+}
+.mb-seek:hover .mb-knob, .mbar.drag .mb-knob, .mb-seek:focus-visible .mb-knob { opacity: 1; }
+.mb-tip {
+  position: absolute; bottom: 22px; transform: translateX(-50%); padding: 3px 7px; border-radius: 6px;
+  font: 700 11.5px/1 var(--font); color: #fff; background: rgba(0,0,0,.8); pointer-events: none;
+  opacity: 0; transition: opacity .12s; font-variant-numeric: tabular-nums;
+}
+.mb-tip.on { opacity: 1; }
+
+.mb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.mb-volb .mi { width: 19px; height: 19px; }
+input.mb-vol {
+  -webkit-appearance: none; appearance: none; width: 110px; height: 4px; padding: 0; border: 0; border-radius: 4px; outline: none; cursor: pointer;
+  background: linear-gradient(90deg, #fff var(--v, 80%), rgba(255,255,255,.18) var(--v, 80%));
+}
+input.mb-vol:hover { background: linear-gradient(90deg, #a78bfa var(--v, 80%), rgba(255,255,255,.18) var(--v, 80%)); }
+input.mb-vol:focus { box-shadow: none; }
+input.mb-vol::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+input.mb-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 0; }
+
+.mb-note {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 6px);
+  max-width: min(560px, calc(100vw - 32px)); padding: 9px 16px; border-radius: 999px;
+  font-size: 13px; color: var(--ink); background: #1b1838; border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mb-note.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* desktop: the dock's Lock button moves up out of the bar's way */
+@media (min-width: 861px) {
+  html.has-music .shell > .rail .lock { bottom: calc(var(--mbar-h, 90px) + 18px); }
+}
+@media (max-width: 1000px) and (min-width: 861px) {
+  .mbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; }
+  input.mb-vol { width: 80px; }
+}
+
+/* phones: two rows, the song and its buttons, then the scrub bar with times (no volume: phones have buttons for that) */
+@media (max-width: 860px) {
+  .mbar {
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left ctrls" "prog prog";
+    gap: 4px 8px; padding: 8px 12px 6px; padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px));
+    margin: 0 8px 6px; border: 1px solid rgba(160,150,255,.16); border-radius: 16px; background: rgba(24,20,48,.94);
+  }
+  .mb-center { display: contents; }
+  .mb-left { grid-area: left; gap: 10px; }
+  .mb-ctrls { grid-area: ctrls; gap: 0; }
+  .mb-prog { grid-area: prog; max-width: none; gap: 8px; }
+  .mb-right, .mb-ctrls .mb-mode { display: none; }
+  .mb-art { width: 44px; height: 44px; border-radius: 7px; }
+  .mb-title { font-size: 14px; }
+  .mb-artist { font-size: 12px; }
+  button.mb-save { width: 34px; height: 34px; }
+  button.mb-play { width: 40px; height: 40px; margin: 0 2px; }
+  .mb-t { font-size: 11px; min-width: 32px; }
+  .mb-seek { height: 22px; }
+  .mb-knob { opacity: 1; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }
+  .mbar.drag .mb-knob { transform: scale(1.4); }
+  .mb-note { white-space: normal; text-align: center; border-radius: 14px; }
+}
+@media (hover: none) { .mb-tip.on { opacity: 0; } .mbar.drag .mb-tip.on { opacity: 1; } }
+
+/* ── the Music page ── */
+.mu-head { align-items: flex-end; }
+.mu-form { margin: 0 0 28px; max-width: none; }
+.mu-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; }
+.mu-actions .mi { width: 17px; height: 17px; }
+.mu-hint { padding: 12px 4px; }
+.mu-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.mu-empty .mi { width: 40px; height: 40px; color: #8b7fd6; }
+.mu-loading { display: flex; align-items: center; gap: 14px; padding: 36px 4px; color: var(--muted); }
+.mu-loading .spinner { width: 26px; height: 26px; border-width: 3px; }
+
+.trks { display: grid; gap: 2px; }
+.trk {
+  display: grid; grid-template-columns: 32px 48px minmax(0, 1fr) auto 40px; align-items: center; gap: 14px;
+  padding: 7px 10px; border-radius: 10px; cursor: pointer; transition: background .15s;
+}
+.trk:hover, .trk:focus-visible { background: rgba(255,255,255,.07); outline-offset: -2px; }
+.trk.on { background: rgba(139,92,246,.14); }
+.trk-n { position: relative; display: grid; place-items: center; height: 24px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.trk-n > * { grid-area: 1 / 1; }
+.trk-p, .trk-eq { display: none; }
+.trk-p .mi { width: 16px; height: 16px; color: #fff; }
+.trk:hover .trk-i, .trk:focus-visible .trk-i { display: none; }
+.trk:hover .trk-p, .trk:focus-visible .trk-p { display: block; }
+.trk.on .trk-i { display: none; }
+.trk.on .trk-eq { display: flex; }
+.trk.on:hover .trk-eq, .trk.on:focus-visible .trk-eq { display: none; }
+.trk-eq { align-items: flex-end; gap: 2px; height: 14px; }
+.trk-eq i { width: 3px; height: 4px; border-radius: 1px; background: var(--accent-hot); }
+.trk.playing .trk-eq i { animation: trk-eq .9s ease-in-out infinite; }
+.trk.playing .trk-eq i:nth-child(2) { animation-delay: -.3s; }
+.trk.playing .trk-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes trk-eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+.trk-art { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--s2); }
+.trk-meta { min-width: 0; }
+.trk-t { font-weight: 600; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk.on .trk-t { color: #d9c8ff; }
+.trk-a { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trk-d { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+button.trk-act { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); }
+button.trk-act:hover { color: #fff; background: rgba(255,255,255,.08); }
+button.trk-act .mi { width: 21px; height: 21px; }
+@media (hover: hover) { .trk:not(:hover):not(:focus-within) button.trk-act:not(.save.on) { opacity: .55; } }
+@media (max-width: 640px) {
+  .trk { grid-template-columns: 44px minmax(0, 1fr) auto 36px; gap: 12px; padding: 6px 4px; }
+  .trk-n { display: none; }
+  .trk-art { width: 44px; height: 44px; }
+  .trk.on .trk-art { box-shadow: 0 0 0 2px var(--accent); }
+  .trk-t { font-size: 14.5px; }
+  .trk-d { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .trk.playing .trk-eq i { animation: none; height: 10px; } }
