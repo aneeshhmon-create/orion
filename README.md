@@ -6,7 +6,7 @@ recommendations, pick up where you left off, and listen to music in a player tha
 Everyone runs their own copy on their own free Cloudflare account, with their own YouTube API key, so your
 library, your password and your limits are yours alone.
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=REPO_URL)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/aneeshhmon-create/orion)
 
 ## Set up your own Orion (about 10 minutes)
 
@@ -47,7 +47,7 @@ Your copy is a separate repository, not a fork. To pick up later changes to Orio
 
 ```bash
 git clone https://github.com/<you>/<your-copy> && cd <your-copy>
-git pull REPO_URL main      # merge the latest Orion
+git pull https://github.com/aneeshhmon-create/orion main      # merge the latest Orion
 git push                    # Cloudflare redeploys automatically
 ```
 
