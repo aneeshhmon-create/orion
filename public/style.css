@@ -1206,6 +1206,8 @@ button.mb-play .mi { width: 20px; height: 20px; }
 
 .mb-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .mb-volb .mi { width: 19px; height: 19px; }
+button.mb-close { margin-left: 8px; color: var(--muted); }
+button.mb-close .mi { width: 21px; height: 21px; }
 input.mb-vol {
   -webkit-appearance: none; appearance: none; width: 110px; height: 4px; padding: 0; border: 0; border-radius: 4px; outline: none; cursor: pointer;
   background: linear-gradient(90deg, #fff var(--v, 80%), rgba(255,255,255,.18) var(--v, 80%));
@@ -1235,7 +1237,7 @@ input.mb-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; 
 /* phones: two rows, the song and its buttons, then the scrub bar with times (no volume: phones have buttons for that) */
 @media (max-width: 860px) {
   .mbar {
-    grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left ctrls" "prog prog";
+    grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "left ctrls right" "prog prog prog";
     gap: 4px 8px; padding: 8px 12px 6px; padding-left: calc(12px + env(safe-area-inset-left, 0px)); padding-right: calc(12px + env(safe-area-inset-right, 0px));
     margin: 0 8px 6px; border: 1px solid rgba(160,150,255,.16); border-radius: 16px; background: rgba(24,20,48,.94);
   }
@@ -1243,7 +1245,9 @@ input.mb-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; 
   .mb-left { grid-area: left; gap: 10px; }
   .mb-ctrls { grid-area: ctrls; gap: 0; }
   .mb-prog { grid-area: prog; max-width: none; gap: 8px; }
-  .mb-right, .mb-ctrls .mb-mode { display: none; }
+  .mb-ctrls .mb-mode, .mb-right .mb-volb, .mb-right .mb-vol { display: none; }
+  .mb-right { grid-area: right; }
+  button.mb-close { width: 30px; height: 30px; margin-left: 2px; }
   .mb-art { width: 44px; height: 44px; border-radius: 7px; }
   .mb-title { font-size: 14px; }
   .mb-artist { font-size: 12px; }

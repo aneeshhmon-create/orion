@@ -181,6 +181,17 @@ window.Music = (function () {
   }
   const toggle = () => (M.want ? pause() : start());
 
+  // ✕ on the bar: stop, forget the queue (so a reload doesn't bring it back) and hide the bar
+  function close() {
+    M.want = false;
+    clearTimeout(tapTimer); showTap(false);
+    if (ytOk()) { try { M.yt.stopVideo(); } catch { /* ignore */ } }
+    M.loadedId = null; M.queue = []; M.i = -1; M.hist = []; M.resumeAt = 0; M.errors = 0;
+    try { localStorage.removeItem(NOW_KEY); } catch { /* ignore */ }
+    show(false); paintRows();
+    if (navigator.mediaSession) { try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch { /* ignore */ } }
+  }
+
   function go(i, play) {
     if (i < 0 || i >= M.queue.length) return;
     M.i = i; M.resumeAt = 0;
@@ -303,6 +314,7 @@ window.Music = (function () {
   const seekEl = h('div', { class: 'mb-seek', role: 'slider', tabindex: '0', 'aria-label': 'Seek', 'aria-valuemin': '0' },
     h('div', { class: 'mb-track' }, bufEl, playedEl, knob), tip);
   const volBtn = btn('vol', 'Mute', 'mb-volb');
+  const closeBtn = btn('x', 'Close player', 'mb-close');
   const volEl = h('input', { class: 'mb-vol', type: 'range', min: '0', max: '100', step: '1', 'aria-label': 'Volume' });
   const noteEl = h('div', { class: 'mb-note', role: 'status', 'aria-live': 'polite' });
 
@@ -315,7 +327,7 @@ window.Music = (function () {
     h('div', { class: 'mb-center' },
       h('div', { class: 'mb-ctrls' }, shufBtn, prevBtn, playBtn, nextBtn, repBtn),
       h('div', { class: 'mb-prog' }, curEl, seekEl, durEl)),
-    h('div', { class: 'mb-right' }, volBtn, volEl));
+    h('div', { class: 'mb-right' }, volBtn, volEl, closeBtn));
 
   function show(on) {
     bar.hidden = !on;
@@ -413,6 +425,7 @@ window.Music = (function () {
 
   // controls
   playBtn.addEventListener('click', toggle);
+  closeBtn.addEventListener('click', close);
   prevBtn.addEventListener('click', prev);
   nextBtn.addEventListener('click', () => next(false));
   shufBtn.addEventListener('click', () => { M.shuffle = !M.shuffle; paintModes(); save(); });
