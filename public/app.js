@@ -125,6 +125,9 @@ function showLogin(msg) {
   if (window.Music) Music.lock();
   document.documentElement.classList.remove('theatre');
   document.documentElement.classList.add('locked');
+  window.scrollTo(0, 0);
+  // "Create new account" walks a newcomer through setting up their own Orion (setup.js)
+  if (/^#\/setup/.test(location.hash) && window.Setup) { Setup.render($app); return; }
   const input = h('input', { type: 'password', placeholder: 'Enter password', autocomplete: 'current-password' });
   const go = () => {
     if (!input.value.trim()) return;
@@ -136,10 +139,14 @@ function showLogin(msg) {
     h('div', { class: 'login' },
       markEl(),
       h('h1', {}, 'Orion'),
+      h('div', { class: 'auth-tabs', role: 'tablist' },
+        h('button', { type: 'button', role: 'tab', 'aria-selected': 'true', class: 'on' }, 'Log in'),
+        h('button', { type: 'button', role: 'tab', 'aria-selected': 'false', onclick: () => { location.hash = '#/setup'; } }, 'Create new account')),
       h('p', { class: 'dim' }, 'Enter your password to unlock.'),
       input,
       h('button', { class: 'primary', onclick: go }, 'Unlock'),
-      h('p', { class: 'msg err' }, msg || ''))
+      h('p', { class: 'msg err' }, msg || ''),
+      h('p', { class: 'dim small login-new' }, 'New here? ', h('a', { href: '#/setup' }, 'Create your own Orion'), ', free, in about 10 minutes.'))
   );
   input.focus();
 }
@@ -1602,6 +1609,7 @@ function route() {
   if (location.hash === '#/stats') return renderStats();
   const chanMatch = location.hash.match(/^#\/channel\/(v~[A-Za-z0-9_-]{11}|UC[A-Za-z0-9_-]{22})$/);
   if (chanMatch) return renderChannel(chanMatch[1]);
+  if (/^#\/setup/.test(location.hash) && window.Setup) return Setup.render($app);
   if (location.hash === '#/search') return renderSearch('');
   if (/^#\/music(\/search)?\/?$/.test(location.hash)) return Music.render(location.hash.includes('search') ? 'search' : 'library');
   const musicMatch = location.hash.match(/^#\/music\/search\/(.+)$/);
@@ -1644,6 +1652,6 @@ document.getElementById('lock')?.addEventListener('click', () => { localStorage.
 
 window.addEventListener('hashchange', route);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement) && location.hash !== '#/' && location.hash !== '') location.hash = '#/';
+  if (e.key === 'Escape' && !(e.target instanceof HTMLInputElement) && location.hash !== '#/' && location.hash !== '' && !/^#\/setup/.test(location.hash)) location.hash = '#/';
 });
 boot();

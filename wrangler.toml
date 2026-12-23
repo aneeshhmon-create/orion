@@ -1,18 +1,23 @@
-name = "yt-curator"
+# Orion as a Cloudflare Worker. This file is the template everyone deploys from.
+# The Deploy to Cloudflare button (or a plain `npm run deploy`) creates the KV namespace below in your own
+# account on the first deploy, so no id is needed here.
+name = "orion"
+main = "src/worker.js"
 compatibility_date = "2025-01-01"
-pages_build_output_dir = "public"
 
-# Replace the id with the one printed by:  npx wrangler kv namespace create YT
-# (For local dev with `npm run dev`, any value works; local storage is simulated.)
+# The site itself. `npm run deploy` copies public/ to .deploy/ and stamps each file's hash into index.html,
+# so browsers never keep a stale copy.
+[assets]
+directory = ".deploy"
+binding = "ASSETS"
+
+# Your library, progress, saved music and stats.
 [[kv_namespaces]]
 binding = "YT"
-id = "266785abca9f4d739f02cad01c110f3b"
 
-# Optional knobs (defaults shown):
-# MIN_SECONDS = "240"      # hides anything shorter (also filters out Shorts)
-# TZ_NAME = "Asia/Kolkata" # when "tomorrow" starts for the caps
-
+# Daily caps (reset at midnight in TZ_NAME). Change them here, or in the dashboard under Settings > Variables.
 [vars]
-DAILY_ADD_CAP = "99999"
-DAILY_SEARCH_CAP = "99999"
-MIN_SECONDS = "0"
+DAILY_ADD_CAP = "20"
+DAILY_SEARCH_CAP = "50"
+MIN_SECONDS = "0"          # hide search results shorter than this many seconds (e.g. "240" drops Shorts)
+TZ_NAME = "Asia/Kolkata"   # when "tomorrow" starts for the caps

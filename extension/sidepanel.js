@@ -1,8 +1,9 @@
 'use strict';
 
 const $ = (s) => document.querySelector(s);
-const DEFAULT_BASE = 'https://yt.aneesh.site';
-const cfg = { base: DEFAULT_BASE, token: '' };
+// Your own Orion server (the address your Deploy to Cloudflare gave you). The API answers with open CORS
+// headers, so the extension needs no host permissions for it.
+const cfg = { base: '', token: '' };
 
 const nf = new Intl.NumberFormat('en', { notation: 'compact' });
 
@@ -28,7 +29,7 @@ function showCaps(c) {
 
 async function loadCfg() {
   const s = await chrome.storage.local.get(['base', 'token']);
-  cfg.base = (s.base || DEFAULT_BASE).replace(/\/+$/, '');
+  cfg.base = (s.base || '').replace(/\/+$/, '');
   cfg.token = s.token || '';
   $('#base').value = cfg.base;
   $('#token').value = cfg.token;
@@ -41,7 +42,7 @@ async function api(path, opts = {}) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const e = new Error(res.status === 401 ? 'Wrong or missing token. Open settings (⚙).' : data.error || 'HTTP ' + res.status);
+    const e = new Error(res.status === 401 ? 'Wrong or missing password. Open settings (⚙).' : data.error || 'HTTP ' + res.status);
     e.data = data;
     throw e;
   }
@@ -124,7 +125,7 @@ $('#searchForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const q = $('#q').value.trim();
   if (!q) return;
-  if (!cfg.token) { $('#settings').hidden = false; return say('Set your API token first.', 'err'); }
+  if (!cfg.base || !cfg.token) { $('#settings').hidden = false; return say('Set your server address and password first.', 'err'); }
   say('Searching…');
   $('#results').replaceChildren();
   try {
@@ -140,7 +141,7 @@ $('#searchForm').addEventListener('submit', async (e) => {
 
 $('#gear').addEventListener('click', () => { $('#settings').hidden = !$('#settings').hidden; });
 $('#save').addEventListener('click', async () => {
-  await chrome.storage.local.set({ base: $('#base').value.trim() || DEFAULT_BASE, token: $('#token').value.trim() });
+  await chrome.storage.local.set({ base: $('#base').value.trim(), token: $('#token').value.trim() });
   await loadCfg();
   $('#settings').hidden = true;
   init();
@@ -148,7 +149,7 @@ $('#save').addEventListener('click', async () => {
 
 async function init() {
   await loadCfg();
-  if (!cfg.token) { $('#settings').hidden = false; return say('Set your API token to get started.'); }
+  if (!cfg.base || !cfg.token) { $('#settings').hidden = false; return say('Enter your Orion address and password to get started.'); }
   try {
     const s = await api('/status');
     showCaps(s.caps);

@@ -1,54 +1,91 @@
-# YT Curator
+# Orion
 
-A personal, curated YouTube library at `yt.aneesh.site`: embed-only playback, plain-text search from a Chrome side panel, daily caps so it never becomes a feed.
+A quiet, self-hosted YouTube library. Search and add videos on purpose, watch them without a feed or
+recommendations, pick up where you left off, and listen to music in a player that keeps going while you browse.
 
+Everyone runs their own copy on their own free Cloudflare account, with their own YouTube API key, so your
+library, your password and your limits are yours alone.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=REPO_URL)
+
+## Set up your own Orion (about 10 minutes)
+
+You need a free [GitHub](https://github.com/signup) account and a free [Cloudflare](https://dash.cloudflare.com/sign-up) account.
+
+### 1. Get a YouTube API key (5 minutes)
+Orion searches YouTube with your own key, so you get your own daily quota (about 100 searches a day, free).
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and create a project (any name).
+2. Go to **APIs & Services → Library**, find **YouTube Data API v3**, and press **Enable**.
+3. Go to **APIs & Services → Credentials → Create credentials → API key**. Copy the key.
+4. Optional but sensible: edit the key and under **API restrictions** pick **YouTube Data API v3** only.
+
+### 2. Press the Deploy to Cloudflare button above
+1. Sign in to Cloudflare and connect GitHub when asked. Cloudflare copies Orion into a new repository in your GitHub account.
+2. On the setup page, fill in:
+   - **API_TOKEN**: the password you'll use to open Orion. Make it long, for example the output of `openssl rand -hex 24`.
+   - **YT_API_KEY**: the key from step 1.
+3. Press **Create and deploy**. Cloudflare creates your storage, builds the site and gives you an address like
+   `https://orion.your-name.workers.dev`.
+
+### 3. Open it
+Go to that address and enter your password. That's it.
+
+**Optional:**
+- **Your own domain:** Cloudflare dashboard → Workers & Pages → orion → Settings → Domains & Routes → Add → Custom domain (the domain must be on your Cloudflare account).
+- **Daily caps:** how many videos you can add and searches you can run per day are set under `[vars]` in `wrangler.toml` (or in the dashboard under Settings → Variables and Secrets).
+- **KV usage on the Stats page:** add the secrets `CF_ACCOUNT_ID` and `CF_API_TOKEN` (an API token with *Account Analytics: Read*) to see your daily storage writes against the free plan's limit.
+
+## Chrome extension (optional)
+A side panel for searching and adding videos while you browse.
+
+1. Open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked**, and pick the `extension/` folder of your copy.
+2. Click the toolbar icon (or press **Alt+Y**), open ⚙, and enter your Orion address and password.
+
+## Getting updates
+Your copy is a separate repository, not a fork. To pick up later changes to Orion, pull them into your copy:
+
+```bash
+git clone https://github.com/<you>/<your-copy> && cd <your-copy>
+git pull REPO_URL main      # merge the latest Orion
+git push                    # Cloudflare redeploys automatically
 ```
-public/      static site (library grid, embed player, resume, tags)
-functions/   Cloudflare Pages Functions API (KV storage, key stays server-side)
-extension/   Chrome side-panel extension (search + add)
-lib/         shared helpers
-test/        stubbed tests (npm test)
-```
 
-## 1. Get a YouTube Data API key
-Google Cloud Console → new project → enable **YouTube Data API v3** → Credentials → API key.
-(Optional: restrict the key to that API.) Free quota is 10,000 units/day; one search costs ~101.
-
-## 2. Run locally
+## Deploying by hand (without the button)
 ```bash
 npm install
-cp .dev.vars.example .dev.vars     # set API_TOKEN (any long random string) and YT_API_KEY
-npm run dev                        # http://localhost:8788
+npx wrangler login
+npx wrangler secret put API_TOKEN
+npx wrangler secret put YT_API_KEY
+npm run deploy                     # creates the KV storage on the first run
+```
+
+## Local development
+```bash
+npm install
+cp .dev.vars.example .dev.vars     # set API_TOKEN and YT_API_KEY
+npm run dev                        # http://localhost:8788 (restart after editing public/)
 npm test                           # stubbed tests, no network
 ```
-Open http://localhost:8788, paste your `API_TOKEN` when asked.
 
-## 3. Deploy to yt.aneesh.site
-```bash
-npx wrangler login
-npx wrangler kv namespace create YT          # copy the printed id into wrangler.toml
-npx wrangler pages project create yt-curator --production-branch main
-npx wrangler pages secret put API_TOKEN --project-name yt-curator
-npx wrangler pages secret put YT_API_KEY --project-name yt-curator
-npm run deploy
 ```
-Then Cloudflare dashboard → Workers & Pages → yt-curator → **Custom domains** → add `yt.aneesh.site`
-(DNS record is created for you). Your existing aneesh.site page is untouched.
-
-Generate a token with: `openssl rand -hex 24`
-
-## 4. Install the extension
-`chrome://extensions` → Developer mode → **Load unpacked** → pick the `extension/` folder.
-Click the toolbar icon (or **Alt+Y**), open ⚙, paste your token. The server URL defaults to
-`https://yt.aneesh.site`; use `http://localhost:8788` for local dev.
+public/        the site (library, player, music, stats)
+functions/api/ the API, one file per route
+src/worker.js  the Worker: serves public/ and routes /api/* to functions/api/
+lib/           shared helpers
+extension/     Chrome side-panel extension
+test/          stubbed tests
+```
 
 ## Behavior worth knowing
-- **Caps** (server-enforced, reset at midnight IST): 5 adds/day, 15 searches/day. Change via `[vars]` in `wrangler.toml`
-  (`DAILY_ADD_CAP`, `DAILY_SEARCH_CAP`). When searches hit 0 the extension locks.
-- **Search results** are embeddable-only, non-live, and at least 4 minutes long (`MIN_SECONDS`), which drops Shorts.
-- **Pasted links** (for videos friends send) work on the library page; they count against the add cap and Shorts links are refused.
-- **Resume position** is saved on pause, on end, every ~60 s while playing, and when you leave the page. KV's free tier
-  allows ~1000 writes/day, which is plenty for this usage.
+- **Your data** (library, watch progress, saved music, stats) lives in a Cloudflare KV namespace in your account.
+  KV's free plan allows about 1000 writes a day, which is plenty for one person.
+- **Caps** are enforced by the server and reset at midnight in `TZ_NAME`.
+- **Resume position** is saved on pause, at the end, every ~60 s while playing, and when you leave the page.
 - **End of video** shows "Up next in your list" instead of YouTube's suggestions.
-- Videos whose uploader disabled embedding show a message with a "Remove" button.
-- Everything under `/api` requires `Authorization: Bearer <API_TOKEN>`; the site asks for the token once and keeps it in localStorage.
+- **Music** plays through YouTube's embedded player with the picture hidden. It keeps playing as you move around
+  Orion, but phones pause it when the screen locks or the browser goes to the background.
+- Videos whose uploader disabled embedding show a message with a **Remove** button.
+- Everything under `/api` needs `Authorization: Bearer <API_TOKEN>`; the site asks for the password once and keeps it in the browser.
+- Orion uses YouTube's embedded player and the YouTube Data API. Use it with your own key and in line with
+  [YouTube's Terms of Service](https://www.youtube.com/t/terms).

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { onRequestGet as search } from '../functions/api/search.js';
 import { onRequestGet as musicGet, onRequestPost as musicPost } from '../functions/api/music.js';
+import worker from '../src/worker.js';
 import { extractId, parseISODuration } from '../lib/util.js';
 
 const store = new Map([['videos', JSON.stringify([{ id: 'inlibrary01' }])]]);
@@ -81,6 +82,25 @@ assert.equal(first.searchParams.get('videoCategoryId'), '10');
 assert.equal(first.searchParams.get('type'), 'video');
 assert.equal(r.results.find((v) => v.id === 'longvideo01').in_library, true);
 assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'video queue does not count as saved music');
+
+// Worker router: static files go to ASSETS, /api/* goes through the auth middleware to functions/api/<name>.js
+{
+  const wenv = { ...env, API_TOKEN: 'secret', ASSETS: { fetch: async (req) => new Response('asset ' + new URL(req.url).pathname) } };
+  const ctx = { waitUntil() {} };
+  const call = (path, init = {}) => worker.fetch(new Request('https://x' + path, init), wenv, ctx);
+  const auth = { authorization: 'Bearer secret' };
+  assert.equal(await (await call('/music.js')).text(), 'asset /music.js');
+  assert.equal((await call('/api/list')).status, 401);
+  const lr = await call('/api/list', { headers: auth });
+  assert.equal(lr.status, 200);
+  assert.ok(Array.isArray((await lr.json()).videos));
+  assert.equal(lr.headers.get('access-control-allow-origin'), '*');
+  assert.equal((await call('/api/music', { method: 'POST', headers: auth, body: JSON.stringify({ action: 'add', id: 'worker00001', title: 'W' }) })).status, 200);
+  assert.equal((await call('/api/nope', { headers: auth })).status, 404);
+  assert.equal((await call('/api/constructor', { headers: auth })).status, 404, 'no prototype keys as routes');
+  assert.equal((await call('/api/list', { method: 'POST', headers: auth })).status, 405);
+  assert.equal((await call('/api/list', { method: 'OPTIONS' })).status, 204);
+}
 
 assert.equal(extractId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5'), 'dQw4w9WgXcQ');
 assert.equal(extractId('https://youtu.be/dQw4w9WgXcQ?si=x'), 'dQw4w9WgXcQ');
