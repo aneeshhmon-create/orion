@@ -1127,21 +1127,22 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
 /* ══ Music: audio-only player ══════════════════════════════════════════════════════════════════════ */
 
 /* The YouTube player behind the music. Kept on the page (players that are removed or display:none stop),
-   but invisible and unclickable. .tap shows it for the one tap some browsers (iPhone) need to start sound. */
+   but invisible and unclickable. It always keeps its 240x200 size (YouTube wants at least 200x200).
+   .arm (iPhone, until the first song has played): the box shrinks to the bar's play button and the
+   invisible player sits centred under it, so pressing play is a tap on YouTube's own play button. */
 .mp-host {
   position: fixed; right: 0; bottom: 0; width: 240px; height: 200px; z-index: -2;
   opacity: 0; pointer-events: none; overflow: hidden;
 }
-.mp-host iframe { width: 100%; height: 100%; border: 0; display: block; }
-.mp-tapnote { display: none; }
-.mp-host.tap {
-  z-index: 60; opacity: 1; pointer-events: auto; height: auto; right: 16px;
-  bottom: calc(var(--mbar-h, 90px) + var(--tabs-h, 0px) + 12px);
-  padding: 10px; border-radius: 16px; background: #11132b; border: 1px solid rgba(168,85,247,.6);
-  box-shadow: 0 18px 50px rgba(0,0,0,.6);
+.mp-host iframe { position: absolute; left: calc(50% - 120px); top: calc(50% - 100px); width: 240px; height: 200px; border: 0; display: block; }
+.mp-host.arm {
+  left: var(--ax); top: var(--ay); width: var(--aw); height: var(--ah); right: auto; bottom: auto;
+  z-index: 45; border-radius: 50%; opacity: .011; pointer-events: auto;
 }
-.mp-host.tap .mp-tapnote { display: block; width: 220px; margin: 0 0 8px; font-size: 13px; line-height: 1.35; color: var(--ink); }
-.mp-host.tap iframe { width: 220px; height: 124px; border-radius: 10px; }
+html.theatre .mp-host.arm, html.locked .mp-host.arm, body.vjs-full-window .mp-host.arm { pointer-events: none; }
+.mbar.arm .mb-play { animation: mb-ready 1.6s ease-in-out infinite; }
+@keyframes mb-ready { 50% { box-shadow: 0 0 0 7px rgba(168,85,247,.38); } }
+@media (prefers-reduced-motion: reduce) { .mbar.arm .mb-play { animation: none; box-shadow: 0 0 0 4px rgba(168,85,247,.45); } }
 
 /* small icons shared by the bar and the rows */
 .mi { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

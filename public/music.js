@@ -104,8 +104,7 @@ window.Music = (function () {
     if (M.playerP) return M.playerP;
     M.playerP = ytApi().then(() => new Promise((res) => {
       const slot = h('div', { id: 'mp-yt' });
-      host = h('div', { class: 'mp-host', 'aria-hidden': 'true' },
-        h('div', { class: 'mp-tapnote' }, 'Your browser wants one tap to start the sound. Press play here.'), slot);
+      host = h('div', { class: 'mp-host', 'aria-hidden': 'true' }, slot);
       document.body.append(host);
       M.yt = new YT.Player(slot, {
         width: 240, height: 200,
@@ -123,7 +122,7 @@ window.Music = (function () {
 
   function onState(s) {
     M.state = s;
-    if (s === 1) { M.want = true; M.errors = 0; showTap(false); }
+    if (s === 1) { M.want = true; M.errors = 0; M.unlocked = true; clearTimeout(tapTimer); arm(false); }
     else if (s === 2) M.want = false;
     else if (s === 0) return ended();
     bar.classList.toggle('buffering', s === 3 && M.want);
@@ -146,22 +145,57 @@ window.Music = (function () {
     next(true);
   }
 
-  // Some browsers (iPhone Safari above all) refuse to start sound in an embedded player unless the tap
-  // lands inside it. If play was asked for and nothing started, show the player for one tap.
+  // iPhone / iPad Safari only starts sound in an embedded player when the tap lands INSIDE that player; a tap
+  // on this page can't be handed to it. So until the first song has played (after that Safari lets the page
+  // start songs itself), the song is loaded paused into the hidden player and the player is laid, invisible,
+  // exactly over the bar's play button: pressing play there is a tap on YouTube's own play button.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const needsTap = () => IOS && !M.unlocked;
+  function placeOverPlay() {
+    if (!host) return;
+    const r = playBtn.getBoundingClientRect();
+    host.style.setProperty('--ax', r.left + 'px'); host.style.setProperty('--ay', r.top + 'px');
+    host.style.setProperty('--aw', r.width + 'px'); host.style.setProperty('--ah', r.height + 'px');
+  }
+  function arm(on) {
+    on = !!on && !bar.hidden;
+    bar.classList.toggle('arm', on);
+    if (!host) return;
+    if (on) placeOverPlay();
+    host.classList.toggle('arm', on);
+  }
+  // load the current song paused, ready for that tap
+  async function armFor(tr, hint) {
+    M.want = false; paintPlay(); paintRows();
+    let p;
+    try { p = await ensurePlayer(); } catch (e) { note(e.message); return; }
+    if (cur() !== tr) return;
+    if (M.loadedId !== tr.id) {
+      M.loadedId = tr.id;
+      p.cueVideoById({ videoId: tr.id, startSeconds: Math.floor(M.resumeAt || 0) });
+      M.resumeAt = 0;
+    }
+    arm(true);
+    if (hint) note('Tap ▶ to start the music.');
+  }
+  // any other browser that still refuses: go back to paused and say so, no pop-up
   let tapTimer = null;
   function armTapCheck() {
     clearTimeout(tapTimer);
     const id = cur() && cur().id;
     tapTimer = setTimeout(() => {
-      if (M.want && cur() && cur().id === id && M.state !== 1 && M.state !== 3) showTap(true);
+      if (!M.want || !cur() || cur().id !== id || M.state === 1 || M.state === 3) return;
+      if (IOS) { M.unlocked = false; armFor(cur(), true); return; }
+      M.want = false; paintPlay(); paintRows();
+      note('Press play to start the music.');
     }, 3500);
   }
-  function showTap(on) { if (host) host.classList.toggle('tap', on); }
 
   // ---------- transport ----------
   async function start() {
     const tr = cur();
     if (!tr) return;
+    if (needsTap()) { armFor(tr, true); return; }
     M.want = true; paintPlay();
     let p;
     try { p = await ensurePlayer(); } catch (e) { M.want = false; paintPlay(); note(e.message); return; }
@@ -175,7 +209,7 @@ window.Music = (function () {
   }
   function pause() {
     M.want = false;
-    clearTimeout(tapTimer); showTap(false);
+    clearTimeout(tapTimer);
     if (ytOk()) { try { M.yt.pauseVideo(); } catch { /* ignore */ } }
     paintPlay(); paintRows(); save();
   }
@@ -184,7 +218,7 @@ window.Music = (function () {
   // ✕ on the bar: stop, forget the queue (so a reload doesn't bring it back) and hide the bar
   function close() {
     M.want = false;
-    clearTimeout(tapTimer); showTap(false);
+    clearTimeout(tapTimer); arm(false);
     if (ytOk()) { try { M.yt.stopVideo(); } catch { /* ignore */ } }
     M.loadedId = null; M.queue = []; M.i = -1; M.hist = []; M.resumeAt = 0; M.errors = 0;
     try { localStorage.removeItem(NOW_KEY); } catch { /* ignore */ }
@@ -509,15 +543,23 @@ window.Music = (function () {
     const fixed = tabs && getComputedStyle(tabs).position === 'fixed';
     root.style.setProperty('--tabs-h', (fixed ? tabs.offsetHeight : 0) + 'px');
     if (!bar.hidden) root.style.setProperty('--mbar-h', bar.offsetHeight + 'px');
+    if (bar.classList.contains('arm')) placeOverPlay();   // keep the hidden player under the play button
   };
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(measure); ro.observe(bar); if (tabs) ro.observe(tabs); }
   window.addEventListener('resize', measure);
+  window.addEventListener('orientationchange', () => setTimeout(measure, 350));
+  if (window.visualViewport) visualViewport.addEventListener('resize', measure);
 
   document.body.append(bar);
   restore();
   paintVol(); paintModes();
   if (cur()) paintMeta();
   measure();
+  // iPhone: a song left in the bar from last time is loaded paused under the play button, so one tap plays it
+  // (and with no song yet, the player is still made now, so the first song you pick is ready at once)
+  if (needsTap() && localStorage.getItem(TOKEN_KEY)) {
+    if (cur()) armFor(cur(), false); else ensurePlayer().catch(() => {});
+  }
 
   // ---------- the Music page ----------
   function trackRow(list, i, opts) {
