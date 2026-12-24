@@ -1186,7 +1186,17 @@ function commentsSection(id) {
   return el;
 }
 
-function renderWatch(id) {
+// The newest saved position of one video. Another device may have moved it since this page loaded, so ask the
+// server when a video opens (short wait: offline or slow, the local copy is used). Newer wins, as in loadAll.
+async function freshProgress(id) {
+  try {
+    const r = await Promise.race([api('/progress?id=' + id), new Promise((_, no) => setTimeout(no, 2500))]);
+    const sv = r && r.progress, loc = S.progress[id];
+    if (sv && (!loc || (sv.at || 0) > (loc.at || 0))) { S.progress[id] = sv; saveBackup(); }
+  } catch { /* keep the local copy */ }
+}
+
+async function renderWatch(id) {
   const v = findVideo(id);
   if (!v) { location.hash = '#/'; return; }
   stopPlayer();
@@ -1269,6 +1279,9 @@ function renderWatch(id) {
   // videojs-youtube tech. Video.js keeps the same API (currentTime, duration,
   // play/pause/ended events), so the resume + progress code above is unchanged.
   // Nothing here scrapes YouTube or proxies streams, so it works from any network.
+  await freshProgress(id);
+  if (curId !== id) return;                    // left this video while waiting
+  doneBtn.replaceChildren(...doneLabel());
   loadingEl.remove();
 
   const startTime = resumePoint(S.progress[id]);

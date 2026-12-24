@@ -152,6 +152,9 @@ assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'v
   const prog = (id) => call('progress', { method: 'POST', body: JSON.stringify({ id, t: 50, d: 100, done: true }) });
   assert.equal((await prog('plvideo0001')).status, 200, 'playlist videos keep their position');
   assert.equal((await prog('unknown0001')).status, 404);
+  assert.equal((await call('progress?id=plvideo0001')).progress.t, 50, 'GET returns the saved position');
+  assert.equal((await call('progress?id=plvideo0002')).progress, null);
+  assert.equal((await call('progress?id=bad')).status, 400);
   assert.equal(JSON.parse(store.get('progress')).plvideo0001.t, 50);
   globalThis.fetch = old;
 }
