@@ -1379,25 +1379,32 @@ button.su-copy .su-i { width: 15px; height: 15px; }
 }
 
 /* ══ Comments under a video ══ */
-.comments { min-width: 0; max-width: 860px; }
+.comments { min-width: 0; max-width: 1000px; }
 .comments .sec-head { margin-top: 0; }
 .comments .seg { margin-left: auto; }
-.cm-list { display: grid; gap: 22px; margin-top: 14px; }
-.cm { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
-.cm-av { width: 38px; height: 38px; border-radius: 50%; background: var(--s2); object-fit: cover; }
-.cm-head { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--muted); }
+.cm-list { display: grid; gap: 30px; margin-top: 20px; }
+.cm { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; }
+.cm-av { width: 48px; height: 48px; border-radius: 50%; background: var(--s2); object-fit: cover; }
+.cm-head { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 15.5px; color: var(--muted); }
 .cm-head b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.cm-text { margin: 4px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cm-text:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-.cm-likes { margin-top: 5px; font-size: 12.5px; color: var(--muted); }
-button.cm-link, button.cm-link:hover { display: block; margin: 0; padding: 7px 0; border: 0; background: none; box-shadow: none; color: var(--accent-hot); font-size: 13px; font-weight: 600; }
-.cm-replies { display: grid; gap: 16px; margin-top: 8px; }
-.cm-replies .cm { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
-.cm-replies .cm-av { width: 28px; height: 28px; }
+.cm-text { margin: 6px 0 0; font-size: 18px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-text:not(.open) { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-likes { margin-top: 8px; font-size: 14.5px; color: var(--muted); }
+button.cm-link, button.cm-link:hover { display: block; margin: 0; padding: 9px 0; border: 0; background: none; box-shadow: none; color: var(--accent-hot); font-size: 15px; font-weight: 600; }
+.cm-replies { display: grid; gap: 22px; margin-top: 12px; }
+.cm-replies .cm { grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
+.cm-replies .cm-av { width: 38px; height: 38px; }
 .cm-more { margin-top: 22px; }
 /* beside a playlist: comments sit under the video, the playlist keeps the right column (on phones it comes first) */
 @media (min-width: 901px) {
   .watch-layout.has-pl { grid-template-rows: auto 1fr; }
   .watch-layout.has-pl > .pl-side { grid-column: 2; grid-row: 1 / span 2; }
   .watch-layout.has-pl > .comments { grid-column: 1; grid-row: 2; }
+}
+/* phones: a little smaller than desktop, still larger than before */
+@media (max-width: 640px) {
+  .cm { grid-template-columns: 42px minmax(0, 1fr); gap: 12px; }
+  .cm-av { width: 42px; height: 42px; }
+  .cm-text { font-size: 17px; }
+  .cm-head { font-size: 14.5px; }
 }
