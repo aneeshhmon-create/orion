@@ -68,6 +68,7 @@ window.Music = (function () {
     return M.tracksP;
   }
   const isSaved = (id) => !!(M.tracks && M.tracks.some((t) => t.id === id));
+  const okToRemove = (t) => confirm(`Remove \u201c${tidy(t.title)}\u201d from your music?`);
   async function setSaved(t, on) {
     const r = await api('/music', { method: 'POST', body: JSON.stringify(on
       ? { action: 'add', id: t.id, title: t.title, channel: t.channel, duration: t.duration }
@@ -471,9 +472,11 @@ window.Music = (function () {
     try {
       if (!M.tracks) await loadTracks();
       const on = !isSaved(tr.id);
-      await setSaved(tr, on);
-      note(on ? 'Saved to your music.' : 'Removed from your music.');
-      if (/^#\/music\/?$/.test(location.hash)) renderMusic('library');
+      if (on || okToRemove(tr)) {
+        await setSaved(tr, on);
+        note(on ? 'Saved to your music.' : 'Removed from your music.');
+        if (/^#\/music\/?$/.test(location.hash)) renderMusic('library');
+      }
     } catch (e) { if (e.message !== 'unauthorized') note(e.message); }
     saveBtn.disabled = false;
   });
@@ -573,6 +576,7 @@ window.Music = (function () {
       act = h('button', { type: 'button', class: 'trk-act', title: 'Remove from your music', 'aria-label': 'Remove from your music' }, icon('x'));
       act.addEventListener('click', async (e) => {
         e.stopPropagation();
+        if (!okToRemove(t)) return;
         act.disabled = true;
         try { await setSaved(t, false); opts.onChange && opts.onChange(); }
         catch (err) { act.disabled = false; if (err.message !== 'unauthorized') note(err.message); }
@@ -586,8 +590,10 @@ window.Music = (function () {
         try {
           if (!M.tracks) await loadTracks();
           const on = !isSaved(t.id);
-          await setSaved(t, on);
-          note(on ? 'Saved to your music.' : 'Removed from your music.');
+          if (on || okToRemove(t)) {
+            await setSaved(t, on);
+            note(on ? 'Saved to your music.' : 'Removed from your music.');
+          }
         } catch (err) { if (err.message !== 'unauthorized') note(err.message); }
         act.disabled = false;
       });

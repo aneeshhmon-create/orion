@@ -207,7 +207,7 @@ function item(v, { lead } = {}) {
   return h('div', { class: 'item' + (done ? ' is-done' : '') + (lead ? ' lead' : ''), tabindex: '0', role: 'link', onclick: open, onkeydown: activate(open) },
     h('div', { class: 'thumb' },
       h('img', { src: thumbOf(v), loading: 'lazy', alt: '' }),
-      pct > 0 && !done ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })) : null),
+      pct > 0 ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })) : null),
     h('div', { class: 'item-body' },
       h('h3', {}, v.title),
       h('div', { class: 'item-meta' }, chanLink(v), note ? h('span', { class: noteCls }, note) : null),
@@ -568,6 +568,22 @@ async function flushStats(force) {
 
 // ---------- player (Video.js + official YouTube embed) ----------
 let player = null, tickTimer = null, lastSync = 0, curId = null;
+// Nothing is recorded until playback has really reached the resume point: a page that was reloaded but not
+// started yet (iPhone waits for a tap) would otherwise save 0:00 over the position you had.
+let canRecord = false;
+
+function ytPlayerOf(pl) {
+  try { return pl.tech({ IWillNotUseThisInPlugins: true }).ytPlayer || null; } catch { return null; }
+}
+// A stream that is on air has no end, so "position" means nothing yet: always join it live.
+function isLiveNow() {
+  try { return !!ytPlayerOf(player).getVideoData().isLive; } catch { return false; }
+}
+// Where to pick a video up again, watched or not. Only one that was played to the end starts over.
+function resumePoint(p) {
+  if (!p || !(p.t > 10) || (p.d > 0 && p.t > p.d - 15)) return 0;
+  return Math.max(0, Math.floor(p.t) - 3);
+}
 
 function pushProgress() {
   const id = curId, p = S.progress[id];
@@ -583,7 +599,7 @@ function pushProgress() {
 }
 
 function record(sync) {
-  if (!player || !curId) return;
+  if (!player || !curId || !canRecord || isLiveNow()) return;
   try {
     const t = player.currentTime(), d = player.duration();
     if (!Number.isFinite(t)) return;
@@ -608,6 +624,7 @@ function stopPlayer() {
   }
   player = null;
   curId = null;
+  canRecord = false;
 }
 window.addEventListener('pagehide', () => { record(true); watchBank(); flushStats(true); });
 
@@ -1049,7 +1066,7 @@ function playlistSidebar(pl, activeId) {
       h('div', { class: 'thumb' },
         h('img', { src: x.thumbnail || `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`, loading: 'lazy', alt: '' }),
         total ? h('span', { class: 'dur' }, fmtDur(total)) : null,
-        pct > 0 && !done ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })) : null),
+        pct > 0 ? h('div', { class: 'bar' }, h('i', { style: `width:${pct}%` })) : null),
       h('div', { class: 'pl-info' },
         h('div', { class: 'pl-title' }, x.title),
         h('div', { class: 'dim small' }, done ? 'Watched' : (x.channel || ''))));
@@ -1066,6 +1083,107 @@ function playlistSidebar(pl, activeId) {
     if (cur) list.scrollTop = Math.max(0, cur.offsetTop - (list.clientHeight - cur.offsetHeight) / 2);
   });
   return side;
+}
+
+// ---------- comments under a video ----------
+// Read-only. Fetched when you scroll near them, 20 at a time and only when asked for more.
+function ago(iso) {
+  const sec = (Date.now() - Date.parse(iso)) / 1000;
+  if (!Number.isFinite(sec)) return '';
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  for (const [unit, n] of [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]]) {
+    if (sec >= n) return rtf.format(-Math.floor(sec / n), unit);
+  }
+  return 'just now';
+}
+
+function commentsSection(id) {
+  let order = 'relevance', next = '', seq = 0;
+  const list = h('div', { class: 'cm-list' });
+  const msg = h('p', { class: 'msg' });
+  const more = h('button', { type: 'button', class: 'cm-more', onclick: () => load() }, 'Show more comments');
+  more.hidden = true;
+  const chips = [['relevance', 'Top'], ['time', 'Newest']].map(([key, label]) => h('button', {
+    type: 'button', class: 'chip', 'aria-pressed': String(key === order),
+    onclick: (e) => {
+      if (order === key) return;
+      order = key; next = '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === e.currentTarget)));
+      list.replaceChildren();
+      load();
+    },
+  }, label));
+  const seg = h('div', { class: 'seg seg-inline' }, chips);
+
+  function comment(c) {
+    const text = h('p', { class: 'cm-text' }, c.text);
+    const fold = h('button', { type: 'button', class: 'cm-link', onclick: () => {
+      fold.textContent = text.classList.toggle('open') ? 'Show less' : 'Read more';
+    } }, 'Read more');
+    fold.hidden = true;
+    requestAnimationFrame(() => { fold.hidden = text.scrollHeight <= text.clientHeight + 1; });   // only when it is really cut off
+    return h('div', { class: 'cm' },
+      c.avatar ? h('img', { class: 'cm-av', src: c.avatar, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'cm-av' }),
+      h('div', { class: 'cm-body' },
+        h('div', { class: 'cm-head' }, h('b', {}, c.author), h('span', {}, ago(c.at))),
+        text, fold,
+        c.likes ? h('div', { class: 'cm-likes' }, `${compactNum.format(c.likes)} like${c.likes === 1 ? '' : 's'}`) : null,
+        c.replies ? replies(c) : null));
+  }
+
+  function replies(c) {
+    const label = `${c.replies} ${c.replies === 1 ? 'reply' : 'replies'}`;
+    const rows = h('div', { class: 'cm-replies' });
+    let page = '', loaded = false, open = false;
+    const btn = h('button', { type: 'button', class: 'cm-link', 'aria-expanded': 'false' }, label);
+    const moreBtn = h('button', { type: 'button', class: 'cm-link', onclick: () => fetchPage() }, 'More replies');
+    const box = h('div', {}, rows, moreBtn);
+    box.hidden = true; moreBtn.hidden = true;
+    const paint = () => { btn.textContent = open ? 'Hide replies' : label; btn.setAttribute('aria-expanded', String(open)); box.hidden = !open; };
+    async function fetchPage() {
+      btn.disabled = moreBtn.disabled = true;
+      try {
+        const r = await api('/comments?' + new URLSearchParams({ parent: c.id, page }));
+        rows.append(...r.comments.map(comment));
+        page = r.next || ''; loaded = true; moreBtn.hidden = !page;
+        paint();
+      } catch (e) {
+        if (e.message !== 'unauthorized') (loaded ? moreBtn : btn).textContent = "Couldn't load replies. Try again";
+        if (!loaded) open = false;
+      }
+      btn.disabled = moreBtn.disabled = false;
+    }
+    btn.addEventListener('click', () => { open = !open; if (open && !loaded) fetchPage(); else paint(); });
+    return h('div', {}, btn, box);
+  }
+
+  async function load() {
+    const my = ++seq;
+    const first = !next;
+    more.hidden = true; msg.className = 'msg'; msg.textContent = 'Loading\u2026';
+    try {
+      const r = await api('/comments?' + new URLSearchParams({ id, order, page: next }));
+      if (my !== seq) return;
+      list.append(...r.comments.map(comment));
+      next = r.next || '';
+      more.textContent = 'Show more comments'; more.hidden = !next;
+      seg.hidden = !!r.disabled;
+      msg.textContent = r.disabled ? 'Comments are turned off for this video.' : first && !r.comments.length ? 'No comments yet.' : '';
+    } catch (e) {
+      if (my !== seq || e.message === 'unauthorized') return;
+      msg.className = 'msg err'; msg.textContent = 'Could not load comments: ' + e.message;
+      more.textContent = 'Retry'; more.hidden = false;
+    }
+  }
+
+  const el = h('section', { class: 'comments', 'aria-label': 'Comments' },
+    h('div', { class: 'sec-head' }, h('h2', {}, 'Comments'), seg), list, msg, more);
+  if (typeof IntersectionObserver === 'undefined') load();
+  else {
+    const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200px' });
+    io.observe(el);
+  }
+  return el;
 }
 
 function renderWatch(id) {
@@ -1144,7 +1262,8 @@ function renderWatch(id) {
           h('div', { class: 'row actions' }, doneBtn,
             h('button', { onclick: editTags }, ico('tag'), 'Edit tags'),
             h('button', { class: 'danger', onclick: removeVideo }, ico('trash'), 'Remove')))),
-      pl ? playlistSidebar(pl, id) : null));
+      pl ? playlistSidebar(pl, id) : null,
+      commentsSection(id)));
 
   // Play through YouTube's official embedded player, driven by Video.js via the
   // videojs-youtube tech. Video.js keeps the same API (currentTime, duration,
@@ -1152,8 +1271,7 @@ function renderWatch(id) {
   // Nothing here scrapes YouTube or proxies streams, so it works from any network.
   loadingEl.remove();
 
-  const prog = S.progress[id];
-  const startTime = prog && !prog.done && prog.t > 10 ? Math.max(0, Math.floor(prog.t) - 3) : 0;
+  const startTime = resumePoint(S.progress[id]);
 
   const failOverlay = (text) => showOverlay("Can't play this video", text,
     [h('button', { class: 'danger', onclick: removeVideo }, 'Remove from library'),
@@ -1243,14 +1361,27 @@ function renderWatch(id) {
     // Home Screen apps on iOS can leave the page scrolled/zoomed sideways after a rotation
     if (document.body.classList.contains('vjs-full-window')) setTimeout(() => { try { window.scrollTo(0, 0); } catch { /* ignore */ } }, 350);
   };
-  window.addEventListener('orientationchange', refitSoon);
+  // Turning the phone must not interrupt anything: save the spot at once (iOS may reload the page when it runs
+  // short of memory), and if the browser pauses the video because of the turn, carry on playing.
+  let turnedAt = 0;
+  const onTurn = () => {
+    turnedAt = player && !player.paused() ? Date.now() : 0;
+    record(false);
+    refitSoon();
+  };
+  player.on('pause', () => {
+    if (!turnedAt || Date.now() - turnedAt > 1500) return;
+    turnedAt = 0;
+    setTimeout(() => { if (curId === id && player && player.paused()) player.play(); }, 100);
+  });
+  window.addEventListener('orientationchange', onTurn);
   window.addEventListener('resize', refitSoon);
   player.on('fullscreenchange', refitSoon);
   player.on('dispose', () => {
     if (sizeWatcher) sizeWatcher.disconnect();
     window.removeEventListener('resize', fitFrame);
     window.removeEventListener('resize', refitSoon);
-    window.removeEventListener('orientationchange', refitSoon);
+    window.removeEventListener('orientationchange', onTurn);
   });
   fitFrame();
   api('/aspect?id=' + id).then((d) => {
@@ -1291,11 +1422,21 @@ function renderWatch(id) {
       };
     } catch { /* tech not available */ }
 
-    if (startTime > 0) {
-      player.one('loadedmetadata', () => {
-        if (player.currentTime() < 1) player.currentTime(startTime);
-      });
-    }
+    // Go to the resume point once the video really plays: a seek before that is dropped on iPhone, and the embed's
+    // own "start" option can leave it stuck unstarted. Repeat until it lands, and only then record positions.
+    // If you moved the bar yourself, that wins.
+    let moved = false, asking = false, tries = 0;
+    const seekTo = (sec) => { asking = true; try { player.currentTime(sec); } finally { asking = false; } };
+    player.on('seeking', () => { if (!asking) moved = true; });
+    const settle = () => {
+      if (canRecord || !player || player.paused()) return;
+      const yt = ytPlayerOf(player);
+      const at = yt && yt.getCurrentTime ? yt.getCurrentTime() : 0;     // the real position, not the seek target
+      if (!startTime || moved || at >= startTime - 5 || tries >= 4) { canRecord = true; return; }
+      tries++;
+      seekTo(startTime);
+    };
+    player.on('playing', settle);
 
     player.one('playing', () => {   // our own subtitles replace YouTube's (which the crop would hide)
       try { player.tech({ IWillNotUseThisInPlugins: true }).ytPlayer.unloadModule('captions'); } catch { /* not available */ }
@@ -1308,7 +1449,7 @@ function renderWatch(id) {
     player.on('play', () => {
       iframeWrap.querySelector('.overlay')?.remove();
       hideCover();
-      if (!tickTimer) tickTimer = setInterval(() => { record(false); watchBank(true); flushStats(false); }, 5000);
+      if (!tickTimer) tickTimer = setInterval(() => { settle(); record(false); watchBank(true); flushStats(false); }, 2000);
     });
 
     player.on('playing', watchStart);
@@ -1513,11 +1654,12 @@ async function renderChannel(ref) {
   const sub = h('div', { class: 'page-sub' }, '');
   const say = (t, kind) => { msg.textContent = t || ''; msg.className = 'msg' + (kind ? ' ' + kind : ''); };
 
-  // Videos | Playlists switch
+  // Videos | Live | Playlists switch
   let info = null, view = 'videos';
   const vidBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'true', onclick: () => pick('videos') }, 'Videos');
   const plBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => pick('playlists') }, 'Playlists');
-  const seg = h('div', { class: 'seg' }, vidBtn, plBtn);
+  const liveBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': 'false', onclick: () => pick('live') }, 'Live');
+  const seg = h('div', { class: 'seg' }, vidBtn, liveBtn, plBtn);
   const more = h('button', { type: 'button', class: 'more', onclick: () => loadPlaylists() }, 'Show more playlists');
   more.hidden = true;
   const plState = (S.chanPl = S.chanPl || {})[ref] || (S.chanPl[ref] = { items: [], next: '', loaded: false, busy: false });
@@ -1538,12 +1680,36 @@ async function renderChannel(ref) {
       if (list.isConnected && view === 'playlists') say(e.message, 'err');
     } finally { plState.busy = false; more.disabled = false; }
   }
+  // Streams on air now first, then past ones
+  let lives = null;
+  function drawLives() {
+    const on = lives.filter((x) => x.live).length, past = lives.length - on;
+    sub.textContent = [on ? `${on} live now` : '', past ? `${past} past stream${past === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ') || 'Live';
+    say(lives.length ? '' : 'This channel has no live streams, now or past.');
+    list.replaceChildren(...lives.map((x) => searchRow(x, say)), lives.length ? endMark('That is the end of the list.') : '');
+  }
+  async function loadLives() {
+    say('Loading\u2026');
+    try {
+      const r = await api('/channel-live?id=' + info.channel.id);
+      lives = r.videos;
+      if (list.isConnected && view === 'live') drawLives();
+    } catch (e) {
+      if (list.isConnected && view === 'live') say(e.message, 'err');
+    }
+  }
   function pick(next) {
     if (!info) return;
     view = next;
     vidBtn.setAttribute('aria-pressed', String(view === 'videos'));
     plBtn.setAttribute('aria-pressed', String(view === 'playlists'));
+    liveBtn.setAttribute('aria-pressed', String(view === 'live'));
     if (view === 'videos') return show(info);
+    if (view === 'live') {
+      sub.textContent = 'Live';
+      list.replaceChildren(); more.hidden = true;
+      return lives ? drawLives() : loadLives();
+    }
     sub.textContent = 'Playlists';
     list.replaceChildren(); more.hidden = true; say('');
     if (plState.loaded) drawPlaylists(); else loadPlaylists();

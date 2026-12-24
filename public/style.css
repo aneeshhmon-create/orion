@@ -1071,45 +1071,28 @@ input:focus { background: rgba(150,140,255,.1); border-color: #a78bfa; box-shado
   .fsearch .filter { padding-left: 44px; }
 }
 
-/* Mobile: every video is a compact row, thumbnail on the left and the details on the right, so several fit on screen */
+/* Mobile: one video per row as a full-width card. The whole 16:9 thumbnail on top, then the title and details with
+   the Resume / Add button beside them, so a card stays about as tall as two of the old compact rows */
 @media (max-width: 640px) {
-  .list { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .list { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .list .item:not(.lead), .list .item.lead {
-    display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 6px 12px; align-items: start;
-    margin: 0; padding: 10px; border-radius: 14px; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; align-items: center;
+    margin: 0; padding: 0; border-radius: 16px; overflow: hidden;
   }
   .list .item:not(.lead):hover, .list .item:not(.lead):focus-visible { transform: none; box-shadow: none; }
-  .list .item:not(.lead) .thumb, .list .item.lead .thumb, .list .stackwrap .thumb { border-radius: 9px; }
-  .list .item:not(.lead) .item-body, .list .item.lead .item-body { padding: 0; min-width: 0; align-self: center; }
+  .list .item > .thumb, .list .item > .stackwrap { grid-column: 1 / -1; }
+  .list .item:not(.lead) .thumb, .list .item.lead .thumb { border-radius: 0; }
+  .list .item:not(.lead) .item-body, .list .item.lead .item-body { grid-column: 1; padding: 10px 14px 12px; min-width: 0; }
+  .list .item:not(:has(> button)) .item-body { grid-column: 1 / -1; }
   .list .item h3, .list .item.lead h3 {
-    font-size: 14.5px; font-weight: 600; font-stretch: 100%; line-height: 1.3; letter-spacing: 0; -webkit-line-clamp: 3;
+    font-size: 15.5px; font-weight: 600; font-stretch: 100%; line-height: 1.3; letter-spacing: 0; -webkit-line-clamp: 2;
   }
-  .list .item-meta, .list .item.lead .item-meta { margin-top: 5px; gap: 1px 10px; font-size: 12.5px; }
+  .list .item-meta, .list .item.lead .item-meta { margin-top: 4px; gap: 1px 12px; font-size: 13px; }
   .list .item .tags { margin-top: 4px; }
   .list .item:not(.lead) > button, .list .item.lead > button {
-    grid-column: 2; margin: 2px 0 0; justify-self: start; padding: 7px 16px; font-size: 13px;
+    grid-column: 2; align-self: center; justify-self: end; margin: 0 14px 0 0; padding: 9px 16px; font-size: 13px;
   }
-  .list .item.lead .bar, .list .item .bar { height: 3px; }
-}
-
-/* Mobile rows, refined: a larger thumbnail that is as tall as the whole row, so the Resume / Add button
-   sits on its bottom edge, level with the thumbnail's bottom */
-@media (max-width: 640px) {
-  .list .item:not(.lead), .list .item.lead { grid-template-columns: 148px minmax(0, 1fr); gap: 0 14px; }
-  .list .item > .thumb, .list .item > .stackwrap {
-    grid-column: 1; grid-row: 1 / span 2; align-self: stretch;
-  }
-  .list .item > .thumb { aspect-ratio: auto; min-height: 84px; }
-  .list .item > .thumb img { position: absolute; inset: 0; }
-  .list .item > .stackwrap { display: flex; }
-  .list .item > .stackwrap .thumb { flex: 1; aspect-ratio: auto; min-height: 84px; }
-  .list .item > .stackwrap .thumb img { position: absolute; inset: 0; }
-  .list .item:not(.lead) .item-body, .list .item.lead .item-body { grid-column: 2; grid-row: 1; align-self: start; }
-  .list .item:not(:has(> button)) .item-body { grid-row: 1 / span 2; align-self: center; }
-  .list .item:not(.lead) > button, .list .item.lead > button { grid-column: 2; grid-row: 2; align-self: end; margin: 10px 0 0; }
-}
-@media (max-width: 640px) {
-  .list .item h3, .list .item.lead h3 { -webkit-line-clamp: 2; }   /* keeps rows short so the thumbnail stays close to 16:9 */
+  .list .item.lead .bar, .list .item .bar { height: 4px; }
 }
 
 /* Home search: an X appears as soon as there is text, and clears it */
@@ -1393,4 +1376,28 @@ button.su-copy .su-i { width: 15px; height: 15px; }
   .su-num { width: 32px; height: 32px; font-size: 14px; }
   .su-body { padding: 0 16px 18px 16px; }
   .su-title h3 { font-size: 17px; }
+}
+
+/* ══ Comments under a video ══ */
+.comments { min-width: 0; max-width: 860px; }
+.comments .sec-head { margin-top: 0; }
+.comments .seg { margin-left: auto; }
+.cm-list { display: grid; gap: 22px; margin-top: 14px; }
+.cm { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
+.cm-av { width: 38px; height: 38px; border-radius: 50%; background: var(--s2); object-fit: cover; }
+.cm-head { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--muted); }
+.cm-head b { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.cm-text { margin: 4px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-text:not(.open) { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-likes { margin-top: 5px; font-size: 12.5px; color: var(--muted); }
+button.cm-link, button.cm-link:hover { display: block; margin: 0; padding: 7px 0; border: 0; background: none; box-shadow: none; color: var(--accent-hot); font-size: 13px; font-weight: 600; }
+.cm-replies { display: grid; gap: 16px; margin-top: 8px; }
+.cm-replies .cm { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; }
+.cm-replies .cm-av { width: 28px; height: 28px; }
+.cm-more { margin-top: 22px; }
+/* beside a playlist: comments sit under the video, the playlist keeps the right column (on phones it comes first) */
+@media (min-width: 901px) {
+  .watch-layout.has-pl { grid-template-rows: auto 1fr; }
+  .watch-layout.has-pl > .pl-side { grid-column: 2; grid-row: 1 / span 2; }
+  .watch-layout.has-pl > .comments { grid-column: 1; grid-row: 2; }
 }

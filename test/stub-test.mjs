@@ -102,6 +102,60 @@ assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'v
   assert.equal((await call('/api/list', { method: 'OPTIONS' })).status, 204);
 }
 
+// /api/channel, /api/channel-live, /api/comments, and progress for playlist videos
+{
+  const UC = 'UC' + 'a'.repeat(22);
+  const vid = (id, state, streamed) => ({ id, snippet: { title: id, liveBroadcastContent: state }, contentDetails: { duration: 'PT5M' },
+    status: { embeddable: true, privacyStatus: 'public' }, ...(streamed ? { liveStreamingDetails: {} } : {}) });
+  const all = [vid('paststream1', 'none', true), vid('scheduled01', 'upcoming', true), vid('onairnow001', 'live', true), vid('plainvideo1', 'none')];
+  let noLiveTab = false, asked = [];
+  const old = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = new URL(url), p = u.searchParams;
+    asked.push(u);
+    const ok = (b, status = 200) => new Response(JSON.stringify(b), { status });
+    if (u.pathname.endsWith('/channels')) return ok({ items: [{ snippet: { title: 'Chan' }, contentDetails: { relatedPlaylists: { uploads: 'UU' + UC.slice(2) } } }] });
+    if (u.pathname.endsWith('/playlistItems')) {
+      if (noLiveTab && p.get('playlistId').startsWith('UULV')) return ok({ error: { message: 'nope' } }, 404);
+      return ok({ items: all.map((v) => ({ contentDetails: { videoId: v.id } })) });
+    }
+    if (u.pathname.endsWith('/videos')) return ok({ items: all });
+    if (u.pathname.endsWith('/commentThreads')) {
+      if (p.get('videoId') === 'nocomments1') return ok({ error: { message: 'off', errors: [{ reason: 'commentsDisabled' }] } }, 403);
+      return ok({ nextPageToken: 'N', items: [{ snippet: { totalReplyCount: 2, topLevelComment: { id: 'c1', snippet: { authorDisplayName: '@a', textDisplay: 'hi', likeCount: 3 } } } }] });
+    }
+    return ok({ items: [{ id: 'c1.r1', snippet: { authorDisplayName: '@b', textDisplay: 'yo' } }] });
+  };
+  const wenv = { ...env, API_TOKEN: 'secret' };
+  const call = async (path, init = {}) => {
+    const res = await worker.fetch(new Request('https://x/api/' + path, { ...init, headers: { authorization: 'Bearer secret' } }), wenv, { waitUntil() {} });
+    return { status: res.status, ...(await res.json()) };
+  };
+  assert.deepEqual((await call('channel?id=' + UC)).videos.map((v) => v.id), ['paststream1', 'plainvideo1'], 'nothing on air or scheduled among videos');
+  let l = await call('channel-live?id=' + UC);
+  assert.deepEqual(l.videos.map((v) => [v.id, v.live]), [['onairnow001', true], ['paststream1', false]], 'on air first, no scheduled, no plain videos');
+  noLiveTab = true; asked = [];
+  l = await call('channel-live?id=' + UC);
+  assert.equal(l.videos.length, 2, 'falls back to uploads without a Live tab');
+  assert.ok(asked.every((u) => !u.pathname.endsWith('/search')), 'never spends a search call');
+  assert.equal((await call('channel-live?id=bad')).status, 400);
+
+  const c = await call('comments?id=plainvideo1&order=time');
+  assert.equal(asked.at(-1).searchParams.get('order'), 'time');
+  assert.equal(c.next, 'N');
+  assert.deepEqual([c.comments[0].author, c.comments[0].text, c.comments[0].likes, c.comments[0].replies], ['@a', 'hi', 3, 2]);
+  assert.equal((await call('comments?parent=Ugabcdefghij')).comments[0].text, 'yo');
+  assert.equal((await call('comments?id=nocomments1')).disabled, true);
+  assert.equal((await call('comments')).status, 400);
+
+  store.set('playlists', JSON.stringify([{ id: 'PL1', videos: [{ id: 'plvideo0001' }] }]));
+  const prog = (id) => call('progress', { method: 'POST', body: JSON.stringify({ id, t: 50, d: 100, done: true }) });
+  assert.equal((await prog('plvideo0001')).status, 200, 'playlist videos keep their position');
+  assert.equal((await prog('unknown0001')).status, 404);
+  assert.equal(JSON.parse(store.get('progress')).plvideo0001.t, 50);
+  globalThis.fetch = old;
+}
+
 assert.equal(extractId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=5'), 'dQw4w9WgXcQ');
 assert.equal(extractId('https://youtu.be/dQw4w9WgXcQ?si=x'), 'dQw4w9WgXcQ');
 assert.equal(extractId('https://m.youtube.com/watch?v=dQw4w9WgXcQ'), 'dQw4w9WgXcQ');

@@ -8,7 +8,9 @@ import * as addPlaylist from '../functions/api/add-playlist.js';
 import * as aspect from '../functions/api/aspect.js';
 import * as captions from '../functions/api/captions.js';
 import * as channel from '../functions/api/channel.js';
+import * as channelLive from '../functions/api/channel-live.js';
 import * as channelPlaylists from '../functions/api/channel-playlists.js';
+import * as comments from '../functions/api/comments.js';
 import * as kvUsage from '../functions/api/kv-usage.js';
 import * as list from '../functions/api/list.js';
 import * as music from '../functions/api/music.js';
@@ -23,7 +25,7 @@ import * as subs from '../functions/api/subs.js';
 import * as tags from '../functions/api/tags.js';
 
 export const ROUTES = {
-  add, 'add-playlist': addPlaylist, aspect, captions, channel, 'channel-playlists': channelPlaylists,
+  add, 'add-playlist': addPlaylist, aspect, captions, channel, 'channel-live': channelLive, 'channel-playlists': channelPlaylists, comments,
   'kv-usage': kvUsage, list, music, progress, remove, 'remove-playlist': removePlaylist, search, stats,
   status, stream, subs, tags,
 };

@@ -11,7 +11,10 @@ export async function onRequestPost({ request, env }) {
   if (!Number.isFinite(t) || t < 0) return json({ error: 'Bad position.' }, 400);
 
   const videos = (await env.YT.get('videos', 'json')) || [];
-  if (!videos.some((v) => v.id === b.id)) return json({ error: 'Not in library.' }, 404);
+  if (!videos.some((v) => v.id === b.id)) {
+    const playlists = (await env.YT.get('playlists', 'json')) || [];     // videos that came in with a playlist count too
+    if (!playlists.some((p) => (p.videos || []).some((v) => v.id === b.id))) return json({ error: 'Not in library.' }, 404);
+  }
 
   const progress = (await env.YT.get('progress', 'json')) || {};
   progress[b.id] = {
