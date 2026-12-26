@@ -130,8 +130,16 @@ window.GlassPlayer = (function () {
     on(dock, 'pointerleave', () => { overDock = false; poke(); });
 
     // ---------- render (cheap, called often) ----------
+    // While the page is quietly retrying autoplay (see the nudger in app.js) the play button is greyed out, can't be
+    // pressed, and holds still on the play icon, so it neither looks broken nor lets a tap cut the attempt short.
+    let busy = false;
+    function setBusy(v) {
+      busy = !!v;
+      playBtn.disabled = busy; playBtn.classList.toggle('busy', busy);
+      render();
+    }
     function render() {
-      const want = pl.paused() ? 'play' : 'pause';
+      const want = busy || pl.paused() ? 'play' : 'pause';
       if (playBtn.dataset.i !== want) { playBtn.replaceChildren(svg(want)); playBtn.dataset.i = want; }
     }
     function paint() {
@@ -314,7 +322,7 @@ window.GlassPlayer = (function () {
 
     pl.on('dispose', () => { cleanups.forEach((f) => { try { f(); } catch { /* ignore */ } }); });
     wake(); paint();
-    return { setBoard };
+    return { setBoard, setBusy };
   }
 
   return { attach };
