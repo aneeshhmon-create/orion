@@ -304,11 +304,36 @@ function renderLibrary() {
     body.replaceChildren(...out);
   }
 
-  $app.replaceChildren(
-    h('div', { class: 'page-head' }, fwrap),
-    ...(tagRow ? [tagRow] : []), body);
+  // refresh: pull the latest library and progress from the server, keeping the search text
+  const refresh = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Refresh', title: 'Refresh' },
+    svgIcon('', '', '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'));
+  refresh.addEventListener('click', async () => {
+    if (refresh.classList.contains('spin')) return;
+    refresh.classList.add('spin');
+    try { await loadAll(); } catch { /* keep what is on screen */ }
+    refresh.classList.remove('spin');
+    if (libTools && libTools.tools === tools) draw();   // still on this page
+    draw();
+  });
+  // lens + refresh sit in the top bar next to the lock on phones, and at the top of the page on wide screens
+  const tools = h('div', { class: 'lib-tools' }, refresh, fwrap);
+  const head = h('div', { class: 'page-head' });
+  libTools = { tools, head };
+  placeLibTools();
+
+  $app.replaceChildren(head, ...(tagRow ? [tagRow] : []), body);
   draw();
 }
+
+let libTools = null;
+const phoneBar = window.matchMedia('(max-width: 860px)');
+function placeLibTools() {
+  if (!libTools) return;
+  const slot = document.getElementById('railtools');
+  if (phoneBar.matches && slot) slot.replaceChildren(libTools.tools);
+  else { slot?.replaceChildren(); libTools.head.replaceChildren(libTools.tools); }
+}
+phoneBar.addEventListener('change', placeLibTools);
 
 // ---------- playlists index ----------
 function renderPlaylists() {
@@ -1777,6 +1802,7 @@ function route() {
   if (!/^#\/watch\//.test(location.hash)) { try { sessionStorage.setItem(FROM_KEY, location.hash || '#/'); } catch { /* ignore */ } }
   paintThemeColor();
   markTab();
+  libTools = null; document.getElementById('railtools')?.replaceChildren();
   document.documentElement.classList.remove('locked');
   window.scrollTo(0, 0);
   if (!localStorage.getItem(TOKEN_KEY)) return showLogin();

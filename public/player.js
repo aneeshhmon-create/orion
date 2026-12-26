@@ -112,9 +112,17 @@ window.GlassPlayer = (function () {
     // the browser sends the click after touchend, by which time the dock is visible and would catch it.
     let wokeAt = 0;
     const wakeByTouch = () => { if (ui.classList.contains('idle')) wokeAt = Date.now(); wake(); };
-    on(root, 'pointerdown', (e) => { if (e.pointerType === 'touch') wakeByTouch(); else wake(); }, { passive: true });
-    on(root, 'touchstart', wakeByTouch, { passive: true });
-    for (const ev of ['mousemove', 'keydown']) on(root, ev, wake, { passive: true });
+    // Touching the picture while the controls are showing hides them straight away (no waiting for the countdown).
+    // iOS then sends touchstart and emulated mouse events for the same tap; `hidAt` keeps those from bringing them back.
+    let hidAt = 0;
+    const justHid = () => Date.now() - hidAt < 600;
+    on(shield, 'pointerdown', (e) => {
+      if (e.pointerType !== 'touch' || menuName || ui.classList.contains('idle')) return;
+      setIdle(true); hidAt = Date.now();
+    });
+    on(root, 'pointerdown', (e) => { if (justHid()) return; if (e.pointerType === 'touch') wakeByTouch(); else wake(); }, { passive: true });
+    on(root, 'touchstart', () => { if (!justHid()) wakeByTouch(); }, { passive: true });
+    for (const ev of ['mousemove', 'keydown']) on(root, ev, () => { if (!justHid()) wake(); }, { passive: true });
     on(ui, 'click', (e) => { if (Date.now() - wokeAt < 700) { e.stopPropagation(); e.preventDefault(); } }, true);
     on(root, 'mouseleave', () => { lastActive = Date.now() - IDLE_MS + 700; });
     // "hovering the dock" only means something for a mouse; touch hover is unreliable (iOS can leave it stuck)
