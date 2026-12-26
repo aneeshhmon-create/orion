@@ -647,6 +647,10 @@ function stopPlayer() {
     record(true);
     try { player.dispose(); } catch { /* ignore */ }
   }
+  // Leaving the page while the video is "full window" (iOS's fullscreen) would leave the page locked: Video.js
+  // doesn't undo it on dispose, so the tabs stay hidden and nothing scrolls.
+  document.body.classList.remove('vjs-full-window');
+  document.documentElement.style.overflow = '';
   player = null;
   curId = null;
   canRecord = false;
