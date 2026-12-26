@@ -217,8 +217,3 @@
   background: linear-gradient(160deg, rgba(36,36,40,.82), rgba(10,10,12,.92)); border-color: rgba(255,255,255,.14);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 22px 60px rgba(0,0,0,.6);
 }
-
-/* Play button while autoplay is being retried: greyed out and inert */
-.np .np-play.busy, .np .np-play.busy:hover {
-  background: rgba(255,255,255,.14); color: rgba(255,255,255,.4); box-shadow: none; transform: none; pointer-events: none;
-}

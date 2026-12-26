@@ -130,16 +130,13 @@ window.GlassPlayer = (function () {
     on(dock, 'pointerleave', () => { overDock = false; poke(); });
 
     // ---------- render (cheap, called often) ----------
-    // While the page is quietly retrying autoplay (see the nudger in app.js) the play button is greyed out, can't be
-    // pressed, and holds still on the play icon, so it neither looks broken nor lets a tap cut the attempt short.
+    // While the page is quietly retrying autoplay (see the nudger in app.js) the button shows "pause" (playback is on its
+    // way, as YouTube's own does while buffering) and holds still instead of flipping as the embed bounces between
+    // states. A press during that time asks for play again, so it can never cut the attempt short.
     let busy = false;
-    function setBusy(v) {
-      busy = !!v;
-      playBtn.disabled = busy; playBtn.classList.toggle('busy', busy);
-      render();
-    }
+    function setBusy(v) { busy = !!v; render(); }
     function render() {
-      const want = busy || pl.paused() ? 'play' : 'pause';
+      const want = busy || !pl.paused() ? 'pause' : 'play';
       if (playBtn.dataset.i !== want) { playBtn.replaceChildren(svg(want)); playBtn.dataset.i = want; }
     }
     function paint() {
@@ -158,7 +155,7 @@ window.GlassPlayer = (function () {
     cleanups.push(() => clearInterval(iv));
 
     // ---------- play / pause ----------
-    const toggle = () => { try { if (pl.paused()) pl.play(); else pl.pause(); } catch { /* not ready */ } };
+    const toggle = () => { try { if (busy) pl.play(); else if (pl.paused()) pl.play(); else pl.pause(); } catch { /* not ready */ } };
     on(playBtn, 'click', toggle);
     on(backBtn, 'click', () => skip(-10));
     on(fwdBtn, 'click', () => skip(10));

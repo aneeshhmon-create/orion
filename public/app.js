@@ -1457,7 +1457,7 @@ async function renderWatch(id) {
   // iPhone sometimes leaves the embed sitting unstarted (autoplay refused) until something nudges it, which is why a
   // seek used to wake it. Ask it to play a few times once it is ready, and on your first touch (a gesture iOS accepts).
   const unstarted = () => { try { const st = ytPlayerOf(player).getPlayerState(); return st === -1 || st === 5; } catch { return false; } };
-  // The play button is greyed out for the length of the attempt (it re-arms with each retry), then comes back
+  // The play button holds on its pause icon for the length of the attempt (it re-arms with each retry), then goes back to normal
   let busyT = 0;
   const setBusy = (v) => { try { player.np?.setBusy(v); } catch { /* skin not attached */ } };
   const nudge = () => {
