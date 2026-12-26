@@ -49,8 +49,9 @@
   </div>
   <!-- Video.js -->
   <script src="https://cdn.jsdelivr.net/npm/video.js@8/dist/video.min.js"></script>
-  <!-- YouTube tech: lets Video.js drive the official YouTube embed -->
-  <script src="https://cdn.jsdelivr.net/npm/videojs-youtube@3.0.1/dist/Youtube.min.js"></script>
+  <!-- YouTube tech: lets Video.js drive the official YouTube embed. A local copy of videojs-youtube 3.0.1 (MIT) whose
+       only change is loading the player API from /yt-iframe-api.js (youtube-nocookie.com) instead of www.youtube.com. -->
+  <script src="/vendor/Youtube.min.js?v=1"></script>
   <script src="/player.js?v=glass5"></script>
   <script src="/setup.js?v=setup2"></script>
   <script src="/app.js?v=orion31"></script>

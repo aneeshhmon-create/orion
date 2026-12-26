@@ -91,9 +91,9 @@ window.Music = (function () {
         if (window.YT && typeof YT.ready === 'function') { YT.ready(res); return; }
         if (!injected && Date.now() - t0 > 3000) {
           injected = true;
-          document.head.append(Object.assign(document.createElement('script'), { src: 'https://www.youtube.com/iframe_api' }));
+          document.head.append(Object.assign(document.createElement('script'), { src: '/yt-iframe-api.js' }));
         }
-        if (Date.now() - t0 > 15000) { apiP = null; rej(new Error("YouTube's player didn't load. Your browser may be blocking youtube.com.")); return; }
+        if (Date.now() - t0 > 15000) { apiP = null; rej(new Error("YouTube's player didn't load. Something may be blocking youtube-nocookie.com.")); return; }
         setTimeout(poll, 100);
       })();
     });
@@ -109,6 +109,7 @@ window.Music = (function () {
       document.body.append(host);
       M.yt = new YT.Player(slot, {
         width: 240, height: 200,
+        host: 'https://www.youtube-nocookie.com',
         playerVars: { autoplay: 0, controls: 1, playsinline: 1, rel: 0, iv_load_policy: 3, disablekb: 1, fs: 0, modestbranding: 1 },
         events: {
           onReady: () => { applyVol(); res(M.yt); },

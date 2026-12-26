@@ -35,9 +35,24 @@ function handlerFor(mod, method) {
   return mod['onRequest' + m] || mod.onRequest || null;
 }
 
+// YouTube's player API loader, re-served with the youtube.com host swapped for youtube-nocookie.com.
+// The player then loads its script and embed from youtube-nocookie.com, so youtube.com itself can be blocked
+// at the router or DNS (the embed keeps working). Public script, no secrets, so it sits outside /api/.
+async function ytIframeApi() {
+  try {
+    const r = await fetch('https://www.youtube.com/iframe_api', { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const js = (await r.text()).replaceAll('www.youtube.com', 'www.youtube-nocookie.com');
+    return new Response(js, { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  } catch {
+    return new Response('/* could not fetch the YouTube player API */', { status: 502, headers: { 'content-type': 'application/javascript' } });
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/yt-iframe-api.js') return ytIframeApi();
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     const mod = Object.hasOwn(ROUTES, url.pathname.slice(5)) ? ROUTES[url.pathname.slice(5)] : null;

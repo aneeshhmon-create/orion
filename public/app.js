@@ -1313,7 +1313,7 @@ async function renderWatch(id) {
     fill: true,
     playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
     // ytControls: 0 hides YouTube's own player UI so only the Video.js controls show.
-    youtube: { ytControls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0 },
+    youtube: { enablePrivacyEnhancedMode: true, ytControls: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, disablekb: 1, fs: 0 },
     controlBar: GLASS ? false : {
       children: [
         'currentTimeDisplay', 'timeDivider', 'durationDisplay',
@@ -1412,7 +1412,7 @@ async function renderWatch(id) {
     } catch { /* tech not available */ }
     if (!ok) {
       showOverlay("YouTube player didn't load",
-        'Your browser may be blocking youtube.com (e.g. a built-in content blocker). Allow youtube.com for this site, then reload.',
+        'Something may be blocking youtube-nocookie.com (a content blocker, DNS filter or router rule). Allow it, then reload.',
         [h('button', { class: 'primary', onclick: () => location.reload() }, 'Reload'),
          h('button', { onclick: () => { location.hash = '#/'; } }, 'Back to library')]);
     }
