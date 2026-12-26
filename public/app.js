@@ -1372,7 +1372,11 @@ async function renderWatch(id) {
   // Keep the whole picture visible: the iframe is oversized (to push YouTube's title/logo out of
   // view), so narrow it to the video's aspect ratio. Any leftover space is black side bars.
   const HQ_ON = localStorage.getItem('yt_hq') !== 'off';
-  const HQ_WIDTH = 1920;                 // 1080p ceiling: steadier playback and a quicker recovery after a seek than 4K
+  // 1080p ceiling: steadier playback and a quicker recovery after a seek than 4K. iPhones get 720p worth of pixels:
+  // a 1920-wide frame is a lot of memory, and iOS reloads the page when it runs short, which showed up as Orion
+  // refreshing on rotating or going fullscreen.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const HQ_WIDTH = IOS ? 1280 : 1920;
   let aspect = 16 / 9;
   const fitFrame = () => {
     const el = player && player.el();
@@ -1426,22 +1430,36 @@ async function renderWatch(id) {
     if (curId === id && d && d.ratio > 0.4 && d.ratio < 3) { aspect = d.ratio; fitFrame(); }
   }).catch(() => { /* keep 16:9 */ });
 
-  // Watchdog: if YouTube's player never initialises (blocked script/iframe, e.g. by a browser's
-  // content blocker), every control is inert. Say so instead of failing silently.
-  setTimeout(() => {
-    if (curId !== id || !player) return;
-    let ok = false;
-    try {
-      const t = player.tech({ IWillNotUseThisInPlugins: true });
-      ok = !!(t && t.ytPlayer && t.ytPlayer.getPlayerState);
-    } catch { /* tech not available */ }
-    if (!ok) {
+  // Watchdog: if YouTube's player never initialises (blocked script/iframe, e.g. by a content blocker or a DNS
+  // rule), every control is inert. Say so instead of failing silently. A slow connection (phone data) can take
+  // a while, so wait before blaming anything, and take the message away again if the player turns up late.
+  const t0 = Date.now();
+  const watchdog = setInterval(() => {
+    if (curId !== id || !player) { clearInterval(watchdog); return; }
+    if (ytPlayerOf(player)?.getPlayerState) {
+      clearInterval(watchdog);
+      iframeWrap.querySelector('.overlay.wd')?.remove();
+      return;
+    }
+    if (Date.now() - t0 > 25000 && !iframeWrap.querySelector('.overlay.wd')) {
       showOverlay("YouTube player didn't load",
-        'Something may be blocking youtube-nocookie.com (a content blocker, DNS filter or router rule). Allow it, then reload.',
+        'Something may be blocking youtube-nocookie.com (a content blocker, DNS filter or router rule), or the connection is very slow. Reload to try again.',
         [h('button', { class: 'primary', onclick: () => location.reload() }, 'Reload'),
          h('button', { onclick: () => { location.hash = '#/'; } }, 'Back to library')]);
+      iframeWrap.querySelector('.overlay')?.classList.add('wd');
     }
-  }, 8000);
+  }, 500);
+
+  // iPhone sometimes leaves the embed sitting unstarted (autoplay refused) until something nudges it, which is why a
+  // seek used to wake it. Ask it to play a few times once it is ready, and on your first touch (a gesture iOS accepts).
+  const unstarted = () => { try { const st = ytPlayerOf(player).getPlayerState(); return st === -1 || st === 5; } catch { return false; } };
+  const nudge = () => { if (unstarted()) { try { ytPlayerOf(player).playVideo(); } catch { /* not ready */ } } };
+  let nudges = 0;
+  const nudger = setInterval(() => {
+    if (curId !== id || !player || nudges >= 5) { clearInterval(nudger); return; }
+    if (ytPlayerOf(player)?.getPlayerState) { if (unstarted()) { nudges++; nudge(); } else if (nudges) clearInterval(nudger); }
+  }, 2000);
+  iframeWrap.addEventListener('pointerdown', nudge, { passive: true });
 
   player.ready(() => {
     // After a seek, YouTube's getCurrentTime() keeps returning the OLD time for a moment, so the bar and
