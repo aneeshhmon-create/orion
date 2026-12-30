@@ -49,10 +49,10 @@
 .np-buf, .np-hov, .np-played { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; width: 0; }
 .np-buf { background: rgba(255, 255, 255, .24); }
 .np-hov { background: rgba(255, 255, 255, .22); }
-.np-played { background: linear-gradient(90deg, #7c3aed, #c084fc 72%, #f0c6ff); }
+.np-played { background: linear-gradient(90deg, #6a589f, #a795de 72%, #d8cdf2); }
 .np-thumb {
   position: absolute; top: 50%; left: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 5px rgba(168, 85, 247, .38), 0 2px 8px rgba(0, 0, 0, .5); transition: transform .15s;
+  box-shadow: 0 0 0 5px rgba(147,128,214, .38), 0 2px 8px rgba(0, 0, 0, .5); transition: transform .15s;
 }
 .np-seek:hover .np-thumb, .np.drag .np-thumb { transform: scale(1.25); }
 
@@ -68,7 +68,7 @@
 .np-b:active { transform: scale(.92); }
 .np-skip .np-i { width: 27px; height: 27px; }
 .np-play { width: 44px; height: 44px; margin-right: 4px; background: #fff; color: #1a1030; }
-@media (hover: hover) { .np-play:hover { background: #f1e3ff; transform: scale(1.06); } }
+@media (hover: hover) { .np-play:hover { background: #dedce6; transform: scale(1.06); } }
 .np-play .np-i { width: 24px; height: 24px; }
 .np-cc.on { color: var(--accent-hot); }
 .np-cc.on::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--accent-hot); }
@@ -86,7 +86,7 @@
 .np-volw { display: flex; align-items: center; }
 .np-vol {
   -webkit-appearance: none; appearance: none; width: 0; height: 5px; margin: 0; padding: 0; border-radius: 99px; opacity: 0; cursor: pointer;
-  background: linear-gradient(90deg, #c084fc var(--v, 100%), rgba(255, 255, 255, .25) var(--v, 100%));
+  background: linear-gradient(90deg, #a795de var(--v, 100%), rgba(255, 255, 255, .25) var(--v, 100%));
   transition: width .2s, opacity .2s, margin .2s;
 }
 .np-volw:hover .np-vol, .np-volw:focus-within .np-vol { width: 84px; opacity: 1; margin: 0 10px 0 4px; }
@@ -152,8 +152,8 @@
 .np .np-dock {
   left: 0; right: 0; bottom: 0; height: var(--dock); padding: 8px 20px 6px; border-radius: 0;
   background: linear-gradient(180deg, rgba(34,30,82,.78), rgba(10,11,30,.94));
-  border: 0; border-top: 1px solid rgba(190,180,255,.2);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -10px 30px rgba(20,10,70,.35);
+  border: 0; border-top: 1px solid rgba(165,150,235,.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 -10px 30px rgba(32,22,66,.35);
   -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
 }
 /* hides when idle (playing and the pointer is still) */
@@ -161,23 +161,23 @@
 .np .np-scrim { display: block; height: 40%; }
 
 /* seek line: violet, with a soft glow on the played part */
-.np .np-track { background: rgba(190,180,255,.18); }
-.np .np-played { background: linear-gradient(90deg, #7c4dff, #a78bfa 75%, #d8c9ff); box-shadow: 0 0 10px rgba(139,92,246,.6); }
-.np .np-thumb { background: #f3efff; box-shadow: 0 0 0 5px rgba(139,92,246,.4), 0 0 14px rgba(139,92,246,.7); }
+.np .np-track { background: rgba(165,150,235,.18); }
+.np .np-played { background: linear-gradient(90deg, #806fba, #a08fd8 75%, #d3caf0); }
+.np .np-thumb { background: #f3efff; box-shadow: 0 0 0 4px rgba(147,128,214,.3); }
 
 /* play button matches the primary buttons */
-.np .np-play { background: linear-gradient(135deg, #8b5cf6, #a855f7); color: #fff; box-shadow: 0 6px 18px rgba(139,92,246,.45), inset 0 1px 0 rgba(255,255,255,.25); }
-@media (hover: hover) { .np .np-play:hover { background: linear-gradient(135deg, #9b72ff, #b66cff); } }
-.np .np-chip { background: rgba(190,180,255,.14); }
-.np .np-vol { background: linear-gradient(90deg, #a78bfa var(--v, 100%), rgba(190,180,255,.25) var(--v, 100%)); }
-.np-cc.on { color: #c4b5fd; }
-.np-cc.on::after { background: #c4b5fd; }
-.np-mi.on { color: #c4b5fd; }
+.np .np-play { background: linear-gradient(135deg, #7664b0, #8573c0); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+@media (hover: hover) { .np .np-play:hover { background: linear-gradient(135deg, #8674c0, #9281ca); } }
+.np .np-chip { background: rgba(165,150,235,.14); }
+.np .np-vol { background: linear-gradient(90deg, #a08fd8 var(--v, 100%), rgba(165,150,235,.25) var(--v, 100%)); }
+.np-cc.on { color: #bfb0ea; }
+.np-cc.on::after { background: #bfb0ea; }
+.np-mi.on { color: #bfb0ea; }
 
 /* menus: same glass as the rest of the app, sitting just above the bar */
 .np .np-menu {
   right: 16px; bottom: calc(var(--dock) + 10px); max-height: calc(100% - var(--dock) - 24px);
-  background: linear-gradient(160deg, rgba(40,36,90,.8), rgba(14,14,36,.9)); border-color: rgba(190,180,255,.2);
+  background: linear-gradient(160deg, rgba(40,36,90,.8), rgba(14,14,36,.9)); border-color: rgba(165,150,235,.2);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 22px 60px rgba(0,0,0,.6);
   -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5);
 }

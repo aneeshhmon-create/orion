@@ -59,9 +59,31 @@ function fmtLeft(sec, long) {
   return mm ? `${hh}h ${mm}m left` : `${hh}h left`;
 }
 
+// ---------- the lamp: the brand mark's three lights go out with the time watched today ----------
+// One light per hour: top right, then bottom left, and the middle one last. No words and no numbers.
+const LAMP = { day: '', w: 0 };
+function setLights(mark, w) {
+  const lights = mark.querySelectorAll('circle');                      // bottom left, middle, top right
+  [2, 0, 1].forEach((i, n) => lights[i]?.classList.toggle('off', w >= (n + 1) * 3600));
+}
+function paintLamp() {
+  const mark = document.querySelector('.brand .mark');
+  if (mark) setLights(mark, LAMP.w);
+}
+async function refreshLamp() {
+  try {
+    const st = await api('/stats');
+    const w = (st.days[st.today]?.w || 0) + pend().w;
+    // the server can lag behind what this page has already counted, so within a day a light never comes back on
+    LAMP.w = st.today === LAMP.day ? Math.max(LAMP.w, w) : w;
+    LAMP.day = st.today;
+    paintLamp();
+  } catch { /* keep the lamp as it is */ }
+}
+
 // ---------- browser chrome colour (the app is always black) ----------
 function paintThemeColor() {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#080a18'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#121120'));
 }
 
 const S = { videos: [], playlists: [], progress: {}, tag: null, q: '', showDone: false, addsLeft: null };
@@ -365,6 +387,16 @@ function statsRange(today, n) {       // oldest -> newest, ending today
   });
 }
 
+// One small constellation per day, with the lights that were still on at the end of it. No totals, no streaks.
+function nightSky({ today, since, days }) {
+  return h('div', { class: 'sky' }, statsRange(today, 30).filter((r) => r.key >= since).map((r) => {
+    const mark = markEl();
+    setLights(mark, days[r.key]?.w || 0);
+    const label = r.date.toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    return h('div', { class: 'star-day' + (r.key === today ? ' today' : ''), title: label }, mark, h('span', {}, r.date.getUTCDate()));
+  }));
+}
+
 function statCell(label, value, sub) {
   return h('div', { class: 'stat' },
     h('div', { class: 'stat-label' }, label),
@@ -516,6 +548,8 @@ async function renderStats() {
       statCell('Last 7 days', fmtHM(wWeek), `${plural(sumDays(week, 'f'), 'video')} finished`),
       statCell('Searches today', String(sToday), `${sWeek} in the last 7 days`),
       statCell('Searches, total', String(st.totals?.s || 0), `since ${st.since}`)),
+    h('div', { class: 'sec-head' }, h('h2', {}, 'Night sky'), h('span', { class: 'n' }, 'the lights left on, last 30 days')),
+    nightSky({ today: st.today, since: st.since, days }),
     h('div', { class: 'sec-head' }, h('h2', {}, 'Watch time'), h('div', { class: 'seg seg-inline' }, chips)),
     chartBox,
     h('div', { class: 'sec-head' }, h('h2', {}, 'Queue'), h('span', { class: 'n' }, 'what is waiting vs. what you finish')),
@@ -566,8 +600,11 @@ function watchStart() { if (!WATCH.since) WATCH.since = Date.now(); }
 function watchBank(keepRunning) {
   if (!WATCH.since) return;
   const p = pend();
-  p.w += Math.min(90, (Date.now() - WATCH.since) / 1000);
+  const secs = Math.min(90, (Date.now() - WATCH.since) / 1000);
+  p.w += secs;
   setPend(p);
+  LAMP.w += secs;
+  paintLamp();
   WATCH.since = keepRunning ? Date.now() : 0;
 }
 function countFinished() { const p = pend(); p.f += 1; setPend(p); }
@@ -661,7 +698,7 @@ window.addEventListener('pagehide', () => { record(true); watchBank(); flushStat
 // Capture phase + stopPropagation so a focused Video.js button or seek bar doesn't also react.
 const SEEK_STEP = 10;
 document.addEventListener('keydown', (e) => {
-  if (!player || !curId) return;
+  if (!player || !curId || document.querySelector('.playerwrap .gate')) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
   const el = e.target;
   if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
@@ -1205,14 +1242,17 @@ function commentsSection(id) {
     }
   }
 
-  const el = h('section', { class: 'comments', 'aria-label': 'Comments' },
-    h('div', { class: 'sec-head' }, h('h2', {}, 'Comments'), seg), list, msg, more);
-  if (typeof IntersectionObserver === 'undefined') load();
-  else {
-    const io = new IntersectionObserver((en) => { if (en.some((x) => x.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '200px' });
-    io.observe(el);
-  }
-  return el;
+  // Closed until you ask: nothing is shown, or even fetched, before the button is pressed.
+  const body = h('div', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Comments'), seg), list, msg, more);
+  body.hidden = true;
+  let asked = false;
+  const toggle = h('button', { type: 'button', class: 'cm-toggle', 'aria-expanded': 'false', onclick: () => {
+    body.hidden = !body.hidden;
+    toggle.textContent = body.hidden ? 'Show comments' : 'Hide comments';
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+    if (!body.hidden && !asked) { asked = true; load(); }
+  } }, 'Show comments');
+  return h('section', { class: 'comments', 'aria-label': 'Comments' }, toggle, body);
 }
 
 // The newest saved position of one video. Another device may have moved it since this page loaded, so ask the
@@ -1285,12 +1325,13 @@ async function renderWatch(id) {
   iframeWrap.append(loadingEl);
 
   const pl = playlistOf(id);
+  // straight to where you came from; opened by link: the video's playlist, else the queue
+  const goBack = () => {
+    let from = ''; try { from = sessionStorage.getItem(FROM_KEY) || ''; } catch { /* ignore */ }
+    location.hash = from || (pl ? '#/playlist/' + pl.id : '#/');
+  };
   $app.replaceChildren(
-    h('button', { class: 'back', onclick: () => {
-      let from = ''; try { from = sessionStorage.getItem(FROM_KEY) || ''; } catch { /* ignore */ }
-      // straight to where you came from; opened by link: the video's playlist, else the queue
-      location.hash = from || (pl ? '#/playlist/' + pl.id : '#/');
-    } }, ico('back'), 'Back'),
+    h('button', { class: 'back', onclick: goBack }, ico('back'), 'Back'),
     h('div', { class: 'watch-layout' + (pl ? ' has-pl' : '') },
       h('div', { class: 'watch-main' },
         iframeWrap,
@@ -1324,6 +1365,9 @@ async function renderWatch(id) {
     return;
   }
 
+  // Starting a video is a choice: nothing plays until you say so. Resuming one you already chose skips the question.
+  let gated = !startTime;
+
   registerSkipButtons();
   registerSettingsButton();
   patchSeekBarNoPause();
@@ -1337,7 +1381,7 @@ async function renderWatch(id) {
     sources: [{ type: 'video/youtube', src: 'https://www.youtube.com/watch?v=' + id }],
     controls: !GLASS,                // GLASS: the page draws its own controls (player.js)
     bigPlayButton: false,
-    autoplay: true,
+    autoplay: !gated,
     fluid: false,
     fill: true,
     playbackRates: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
@@ -1372,6 +1416,22 @@ async function renderWatch(id) {
   showCover();
   // Autoplay blocked (e.g. iPhone): drop the cover so YouTube's own centre play button is visible
   setTimeout(() => { if (curId === id && player && player.paused()) hideCover(); }, 4000);
+
+  if (gated) {
+    const play = () => {
+      gated = false;
+      gate.remove();
+      player.play();                 // inside the tap, which is what iPhone asks for
+      setTimeout(() => { if (curId === id && player && player.paused()) hideCover(); }, 4000);
+    };
+    const gate = h('div', { class: 'gate', style: `--thumb:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)` },
+      h('h2', {}, 'Let ', h('em', {}, v.channel || 'this video'), ' feed your mind?'),
+      v.duration ? h('p', {}, fmtLeft(v.duration, true).replace(' left', '')) : null,
+      h('div', { class: 'row' },
+        h('button', { class: 'primary', type: 'button', onclick: play }, ico('play'), 'Let them in'),
+        h('button', { type: 'button', onclick: goBack }, 'Cancel')));
+    iframeWrap.append(gate);
+  }
 
   // Keep the whole picture visible: the iframe is oversized (to push YouTube's title/logo out of
   // view), so narrow it to the video's aspect ratio. Any leftover space is black side bars.
@@ -1461,7 +1521,7 @@ async function renderWatch(id) {
   let busyT = 0;
   const setBusy = (v) => { try { player.np?.setBusy(v); } catch { /* skin not attached */ } };
   const nudge = () => {
-    if (!unstarted()) return;
+    if (gated || !unstarted()) return;
     setBusy(true); clearTimeout(busyT); busyT = setTimeout(() => setBusy(false), 2200);
     try { ytPlayerOf(player).playVideo(); } catch { /* not ready */ }
   };
@@ -1469,6 +1529,7 @@ async function renderWatch(id) {
   let nudges = 0;
   const nudger = setInterval(() => {
     if (curId !== id || !player || nudges >= 5) { clearInterval(nudger); return; }
+    if (gated) return;
     if (ytPlayerOf(player)?.getPlayerState) { if (unstarted()) { nudges++; nudge(); } else if (nudges) clearInterval(nudger); }
   }, 2000);
   iframeWrap.addEventListener('pointerdown', nudge, { passive: true });
@@ -1838,6 +1899,7 @@ function route() {
   if (!localStorage.getItem(TOKEN_KEY)) return showLogin();
   const watchMatch = location.hash.match(/^#\/watch\/([A-Za-z0-9_-]{11})$/);
   if (watchMatch) return renderWatch(watchMatch[1]);
+  refreshLamp();
   const playlistMatch = location.hash.match(/^#\/playlist\/([A-Za-z0-9_-]+)$/);
   if (playlistMatch) return renderPlaylist(playlistMatch[1]);
   if (location.hash === '#/playlists') return renderPlaylists();
