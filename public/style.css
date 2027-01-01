@@ -1258,7 +1258,7 @@ html.has-music:not(.theatre):not(.locked) #app { padding-bottom: calc(var(--mbar
 .mb-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 button.mb-artlink, button.mb-artlink:hover { flex: none; display: block; padding: 0; border: 0; border-radius: 8px; background: none; }
 .mbar:not(.full) .mb-left { cursor: pointer; }
-.mbar:not(.full) .mb-min { display: none; }
+.mbar:not(.full) :is(.mb-min, .mb-glowb, .mb-glow) { display: none; }
 .mb-art { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--s2); box-shadow: 0 4px 14px rgba(0,0,0,.45); }
 .mb-meta { min-width: 0; }
 .mb-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1375,6 +1375,29 @@ html.music-full { overflow: hidden; }
 .mbar.full :is(.mb-left, .mb-center) { display: contents; }
 .mbar.full button.mb-min { position: absolute; left: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; }
 .mbar.full .mb-min .mi { width: 26px; height: 26px; }
+.mbar.full button.mb-glowb { position: absolute; right: 14px; top: calc(12px + env(safe-area-inset-top, 0px)); width: 46px; height: 46px; }
+.mbar.full .mb-glowb .mi { width: 22px; height: 22px; }
+/* the glow behind the cover, in the cover's own colours. Each layer is small and blurred once, then only scaled and faded,
+   which the graphics chip does on its own. It pulses while the music plays and rests, dimmer, when paused. */
+.mb-glow { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: .4; transition: opacity .9s; }
+.mbar.playing .mb-glow { opacity: 1; }
+.mbar:not(.glow) .mb-glow { display: none; }
+.mb-glow i {
+  position: absolute; left: 50%; top: 36%; width: 18vmax; height: 18vmax; margin: -9vmax 0 0 -9vmax; border-radius: 50%;
+  background: var(--cover) center / cover; filter: blur(2.6vmax) saturate(1.6); will-change: transform, opacity;
+  animation: glow-beat 4.8s linear infinite; transform: scale(2.9); opacity: .34;
+}
+.mb-glow i:first-child { animation: glow-drift 26s ease-in-out infinite alternate; transform: scale(5.4); opacity: .2; }
+.mbar:is(:not(.playing), .buffering) .mb-glow i { animation-play-state: paused; }
+/* four beats, each a quick swell and a slow fall, the first the strongest */
+@keyframes glow-beat {
+  0%, 25%, 50%, 75%, 100% { transform: scale(2.9); opacity: .34; animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  4% { transform: scale(3.5); opacity: .58; animation-timing-function: ease-out; }
+  29% { transform: scale(3.15); opacity: .44; animation-timing-function: ease-out; }
+  54% { transform: scale(3.35); opacity: .52; animation-timing-function: ease-out; }
+  79% { transform: scale(3.15); opacity: .44; animation-timing-function: ease-out; }
+}
+@keyframes glow-drift { from { transform: translate(-7vmax, -2vmax) rotate(0deg) scale(5.2); } to { transform: translate(7vmax, 5vmax) rotate(50deg) scale(6); } }
 .mbar.full .mb-close { display: none; }                        /* there it would read as "leave full screen", not "stop the music" */
 .mbar.full .mb-artlink { grid-area: art; justify-self: center; cursor: default; }
 .mbar.full .mb-art { width: var(--art); height: var(--art); border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.55); -webkit-user-drag: none; }

@@ -8,6 +8,7 @@
 window.Music = (function () {
   const NOW_KEY = 'orion_music_now';   // queue, position, shuffle / repeat, so a reload picks up where you were
   const VOL_KEY = 'orion_music_vol';
+  const GLOW_KEY = 'orion_music_glow';   // '0' = the pulsing glow in the full screen player is off
 
   const M = {
     tracks: null,          // your saved songs (null = not loaded yet)
@@ -55,6 +56,7 @@ window.Music = (function () {
     add: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
     saved: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M8 12.4l2.8 2.8L16.2 9.6" stroke="#0b0b1a" stroke-width="2.4"/>',
     down: '<path d="M5 9l7 7 7-7"/>',
+    wave: '<path d="M4 10v4M8 6.5v11M12 9v6M16 4v16M20 10v4"/>',
     x: '<path d="M7 7l10 10M17 7L7 17"/>',
     note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   };
@@ -355,13 +357,17 @@ window.Music = (function () {
   const volBtn = btn('vol', 'Mute', 'mb-volb');
   const closeBtn = btn('x', 'Close player', 'mb-close');
   const minBtn = btn('down', 'Minimize', 'mb-min');
+  // the pulsing glow: two blurred copies of the cover. Its rhythm is made up (.mb-glow in style.css): the sound is inside
+  // YouTube's iframe, where a page can't listen, so the song's real beat is not known.
+  const glowEl = h('div', { class: 'mb-glow', 'aria-hidden': 'true' }, h('i'), h('i'));
+  const glowBtn = btn('wave', 'Glow', 'mb-glowb');
   const openBtn = h('button', { type: 'button', class: 'mb-artlink', 'aria-label': 'Open full screen player', 'aria-expanded': 'false' }, artEl);
   const leftEl = h('div', { class: 'mb-left' }, openBtn, h('div', { class: 'mb-meta' }, titleEl, artistEl), saveBtn);
   const volEl = h('input', { class: 'mb-vol', type: 'range', min: '0', max: '100', step: '1', 'aria-label': 'Volume' });
   const noteEl = h('div', { class: 'mb-note', role: 'status', 'aria-live': 'polite' });
 
   const bar = h('div', { class: 'mbar', id: 'mbar', hidden: true, role: 'region', 'aria-label': 'Music player' },
-    noteEl, minBtn, leftEl,
+    glowEl, noteEl, minBtn, glowBtn, leftEl,
     h('div', { class: 'mb-center' },
       h('div', { class: 'mb-ctrls' }, shufBtn, prevBtn, playBtn, nextBtn, repBtn),
       h('div', { class: 'mb-prog' }, curEl, seekEl, durEl)),
@@ -437,7 +443,7 @@ window.Music = (function () {
     const tr = cur();
     if (!tr) return show(false);
     show(true);
-    if (artEl.dataset.id !== tr.id) { artEl.src = art(tr.id); artEl.dataset.id = tr.id; delete artEl.dataset.big; paintBigArt(); }
+    if (artEl.dataset.id !== tr.id) { artEl.src = art(tr.id); artEl.dataset.id = tr.id; glowEl.style.setProperty('--cover', `url("${art(tr.id)}")`); delete artEl.dataset.big; paintBigArt(); }
     titleEl.textContent = tidy(tr.title); titleEl.title = tr.title;
     artistEl.textContent = tidyArtist(tr.channel);
     paintSave(); paintPlay(); paintTime(); session(true);
@@ -520,6 +526,18 @@ window.Music = (function () {
   closeBtn.addEventListener('click', close);
   leftEl.addEventListener('click', (e) => { if (!saveBtn.contains(e.target)) expand(e); });
   minBtn.addEventListener('click', () => minimize());
+  function setGlow(on) {
+    bar.classList.toggle('glow', on);
+    glowBtn.classList.toggle('on', on); glowBtn.setAttribute('aria-pressed', String(on));
+    glowBtn.title = on ? 'Turn the glow off' : 'Turn the glow on';
+  }
+  let glowOn = true;
+  try { glowOn = localStorage.getItem(GLOW_KEY) !== '0'; } catch { /* ignore */ }
+  setGlow(glowOn);
+  glowBtn.addEventListener('click', () => {
+    glowOn = !glowOn; setGlow(glowOn);
+    try { localStorage.setItem(GLOW_KEY, glowOn ? '1' : '0'); } catch { /* ignore */ }
+  });
   window.addEventListener('popstate', () => minimize());
   window.addEventListener('hashchange', () => minimize({ now: true }));
   document.addEventListener('keydown', (e) => {      // before app.js, where Escape goes Home
