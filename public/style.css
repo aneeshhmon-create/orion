@@ -14,7 +14,7 @@
 /* ── accent ── every violet is a shade of one colour, set apart from it in lightness, strength and hue. theme.js moves the
    whole family by changing --acc-h (hue), --acc-l (lighter or darker) and --acc-c (strength); these values are the built-in violet. */
 :root {
-  --acc-h: 293.38; --acc-l: 0; --acc-c: 1; --acc-c-light: 1;
+  --acc-h: 293.38; --acc-l: 0; --acc-l-light: 0; --acc-c: 1; --acc-c-light: 1;
   --on-accent: #fff;        /* text and icons on an accent fill */
   --acc-49: oklch(min(.96, 0.4915 + var(--acc-l)) calc(0.1100 * var(--acc-c)) calc(var(--acc-h) - 0.29));
   --acc-51: oklch(min(.96, 0.5102 + var(--acc-l)) calc(0.1108 * var(--acc-c)) calc(var(--acc-h) + 0.39));
@@ -31,17 +31,17 @@
   --acc-65: oklch(min(.96, 0.6527 + var(--acc-l)) calc(0.1265 * var(--acc-c)) calc(var(--acc-h) - 0.68));
   --acc-69: oklch(min(.96, 0.6902 + var(--acc-l)) calc(0.1786 * var(--acc-c)) calc(var(--acc-h) - 1.27));
   --acc-69b: oklch(min(.96, 0.6931 + var(--acc-l)) calc(0.1066 * var(--acc-c)) calc(var(--acc-h) + 0.76));
-  --acc-71: oklch(min(.96, 0.7132 + var(--acc-l)) calc(0.1061 * var(--acc-c-light)) calc(var(--acc-h) + 1.51));
-  --acc-72: oklch(min(.96, 0.7195 + var(--acc-l)) calc(0.1223 * var(--acc-c-light)) calc(var(--acc-h) - 2.28));
-  --acc-73: oklch(min(.96, 0.7290 + var(--acc-l)) calc(0.0926 * var(--acc-c-light)) calc(var(--acc-h) + 1.37));
-  --acc-76: oklch(min(.96, 0.7624 + var(--acc-l)) calc(0.0731 * var(--acc-c-light)) calc(var(--acc-h) - 12.37));
-  --acc-79: oklch(min(.96, 0.7898 + var(--acc-l)) calc(0.0827 * var(--acc-c-light)) calc(var(--acc-h) + 2.94));
+  --acc-71: oklch(min(.96, 0.7132 + var(--acc-l-light)) calc(0.1061 * var(--acc-c-light)) calc(var(--acc-h) + 1.51));
+  --acc-72: oklch(min(.96, 0.7195 + var(--acc-l-light)) calc(0.1223 * var(--acc-c-light)) calc(var(--acc-h) - 2.28));
+  --acc-73: oklch(min(.96, 0.7290 + var(--acc-l-light)) calc(0.0926 * var(--acc-c-light)) calc(var(--acc-h) + 1.37));
+  --acc-76: oklch(min(.96, 0.7624 + var(--acc-l-light)) calc(0.0731 * var(--acc-c-light)) calc(var(--acc-h) - 12.37));
+  --acc-79: oklch(min(.96, 0.7898 + var(--acc-l-light)) calc(0.0827 * var(--acc-c-light)) calc(var(--acc-h) + 2.94));
   /* accent text and lines on dark */
-  --accent-hot: oklch(min(.96, 0.8116 + var(--acc-l)) calc(0.0763 * var(--acc-c-light)) calc(var(--acc-h) + 2.31));
-  --acc-86: oklch(min(.96, 0.8583 + var(--acc-l)) calc(0.0530 * var(--acc-c-light)) calc(var(--acc-h) + 2.74));
-  --acc-87: oklch(min(.96, 0.8665 + var(--acc-l)) calc(0.0488 * var(--acc-c-light)) calc(var(--acc-h) + 3.76));
-  --acc-87b: oklch(min(.96, 0.8688 + var(--acc-l)) calc(0.0518 * var(--acc-c-light)) calc(var(--acc-h) + 5.52));
-  --acc-96: oklch(min(.96, 0.9599 + var(--acc-l)) calc(0.0217 * var(--acc-c-light)) calc(var(--acc-h) + 4.04));
+  --accent-hot: oklch(min(.96, 0.8116 + var(--acc-l-light)) calc(0.0763 * var(--acc-c-light)) calc(var(--acc-h) + 2.31));
+  --acc-86: oklch(min(.96, 0.8583 + var(--acc-l-light)) calc(0.0530 * var(--acc-c-light)) calc(var(--acc-h) + 2.74));
+  --acc-87: oklch(min(.96, 0.8665 + var(--acc-l-light)) calc(0.0488 * var(--acc-c-light)) calc(var(--acc-h) + 3.76));
+  --acc-87b: oklch(min(.96, 0.8688 + var(--acc-l-light)) calc(0.0518 * var(--acc-c-light)) calc(var(--acc-h) + 5.52));
+  --acc-96: oklch(min(.96, 0.9599 + var(--acc-l-light)) calc(0.0217 * var(--acc-c-light)) calc(var(--acc-h) + 4.04));
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--bg); -webkit-text-size-adjust: 100%; }
@@ -1126,7 +1126,7 @@ input:focus { background: color-mix(in srgb, var(--acc-72) 10%, transparent); bo
 }
 input.bg-bright {
   -webkit-appearance: none; appearance: none; width: 184px; height: 12px; margin: 4px 0; padding: 0; border-radius: 99px; cursor: pointer; touch-action: none;
-  background: linear-gradient(90deg, #000, var(--to, #bfbfbf)); border: 1px solid rgba(255,255,255,.22);
+  background: linear-gradient(90deg, var(--from, #000), var(--to, #bfbfbf)); border: 1px solid rgba(255,255,255,.22);
 }
 input.bg-bright::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5); }
 input.bg-bright::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5); }
