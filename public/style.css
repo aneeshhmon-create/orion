@@ -234,7 +234,7 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 .watch-main { min-width: 0; }
 .playerwrap { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .watchmeta { margin-top: 22px; }
-.watchmeta h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: .98; overflow-wrap: anywhere; }
+.watchmeta h2 { font-size: clamp(26px, 2.8vw, 36px); line-height: 1.04; overflow-wrap: anywhere; }
 
 /* under the title: the channel on the left and the icon buttons on the right. Plain and dim, with no panel, border or
    fill, so the video keeps the eye; each one lights up only when you point at it or tab to it. */
@@ -557,7 +557,7 @@ body.vjs-full-window { overflow: hidden; }
   .item.lead > button { grid-column: 1; justify-self: stretch; }
   .item.lead h3 { font-size: 28px; }
   .playerwrap { border-radius: 10px; }
-  .watchmeta h2 { font-size: 30px; }
+  .watchmeta h2 { font-size: 25px; }
   html.theatre #app { padding-top: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
