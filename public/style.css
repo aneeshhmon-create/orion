@@ -206,38 +206,28 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 .watchmeta { margin-top: 22px; }
 .watchmeta h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: .98; overflow-wrap: anywhere; }
 
-/* under the title: two matching glass pills, the channel on the left and the icon buttons on the right. They are far
-   apart, so a faint line above and below ties them into one level row. */
+/* under the title: the channel on the left and the icon buttons on the right. Plain and dim, with no panel, border or
+   fill, so the video keeps the eye; each one lights up only when you point at it or tab to it. */
 .watch-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding: 12px 0;
-  border: solid rgba(165,150,235,.16); border-width: 1px 0;
+  --quiet: #807e98;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px;
 }
-.chan-pill {
-  display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 54px; padding: 5px 22px 5px 18px; border-radius: 999px;
-  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi);
-  font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--muted); text-decoration: none; transition: color .15s, border-color .15s;
+.chan-link {
+  display: flex; align-items: center; min-width: 0; min-height: 42px;
+  font-size: 15px; font-weight: 500; line-height: 1.25; color: var(--quiet); text-decoration: none; transition: color .15s;
 }
-.chan-pill .ico { flex: none; width: 20px; height: 20px; }
-.chan-pill span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-@media (hover: hover) { .chan-pill:hover { color: var(--ink); border-color: rgba(147,128,214,.5); } }
+.chan-link span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.chan-link:focus-visible { color: var(--ink); }
+@media (hover: hover) { .chan-link:hover { color: var(--ink); } }
+.tools { flex: none; display: flex; gap: 2px; margin: 0 -11px 0 auto; }   /* -11px: the last icon, not its hit area, meets the video's edge */
+.tool { position: relative; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; color: var(--quiet); }
+.tool .ico { width: 20px; height: 20px; }
+.tool:focus-visible, .tool[aria-expanded="true"] { color: var(--ink); }
+.tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover { color: var(--accent-hot); background: none; }
+.tool.danger { margin-left: 8px; }                            /* a gap keeps Remove away from the others */
 @media (max-width: 640px) {
   .watch-row { gap: 10px; }
-  .chan-pill { min-height: 50px; padding: 5px 15px; font-size: 14px; }
-  .chan-pill .ico { display: none; }                          /* the name needs the room; it may take two lines */
-}
-.tools {
-  flex: none; display: flex; gap: 4px; margin-left: auto; padding: 5px; border-radius: 999px;
-  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi);
-}
-.tool { position: relative; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); }
-.tool .ico { width: 20px; height: 20px; }
-.tool[aria-expanded="true"] { color: var(--ink); background: rgba(165,150,235,.2); }
-.tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover { color: #fff; background: var(--accent); }
-.tool.danger { margin-left: 9px; }
-.tool.danger::before { content: ""; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 1px; background: var(--glass-line); }
-@media (max-width: 640px) {
-  .tools { gap: 2px; }
-  .tool { width: 38px; height: 38px; }
+  .chan-link { font-size: 14px; }
 }
 .watchmeta .tags { margin-top: 14px; }
 .watchmeta .tags:empty { display: none; }
@@ -255,7 +245,7 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 }
 /* a phone keeps "hover" on whatever was tapped last, so there it must look like nothing */
 @media (hover: none) {
-  button.tool:not([aria-pressed="true"]):not([aria-expanded="true"]):hover { color: var(--muted); background: none; }
+  button.tool:not([aria-pressed="true"]):not([aria-expanded="true"]):hover { color: var(--quiet); background: none; }
 }
 
 .overlay {
