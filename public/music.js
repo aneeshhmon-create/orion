@@ -384,8 +384,15 @@ window.Music = (function () {
     root.classList.toggle('music-full', on);
     shell.inert = on;                                // the page underneath can't be tabbed to
     openBtn.setAttribute('aria-expanded', String(on));
+    openVol(false);
     if (on) paintBigArt();
     measure();
+  }
+  // full screen shows only the speaker button, and a click opens the slider beside it; in the small bar it mutes
+  function openVol(on) {
+    bar.classList.toggle('vol-open', on);
+    if (full) volBtn.setAttribute('aria-expanded', String(on)); else volBtn.removeAttribute('aria-expanded');
+    volBtn.title = full ? 'Volume' : 'Mute'; volBtn.setAttribute('aria-label', volBtn.title);
   }
   function expand(e) {
     if (full || !cur() || bar.hidden) return;
@@ -560,7 +567,11 @@ window.Music = (function () {
     saveBtn.disabled = false;
   });
   volEl.addEventListener('input', () => setVol(+volEl.value, +volEl.value === 0));
-  volBtn.addEventListener('click', () => setVol(M.vol || 60, !(M.muted || M.vol === 0)));
+  volBtn.addEventListener('click', () => {
+    if (full) openVol(!bar.classList.contains('vol-open'));
+    else setVol(M.vol || 60, !(M.muted || M.vol === 0));
+  });
+  bar.addEventListener('pointerdown', (e) => { if (full && !e.target.closest('.mb-right')) openVol(false); });
 
   // scrub bar: drag (mouse or finger) to pick a spot, it seeks when you let go; arrow keys step 5 s
   const ratioAt = (x) => { const r = seekEl.getBoundingClientRect(); return clamp((x - r.left) / (r.width || 1)); };

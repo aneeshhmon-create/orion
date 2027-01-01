@@ -1394,6 +1394,11 @@ html.music-full { overflow: hidden; }
 .mbar.full .mb-ctrls .mb-mode .mi { width: 23px; height: 23px; }
 .mbar.full .mb-ctrls .mb-play { width: 68px; height: 68px; margin: 0; }
 .mbar.full .mb-right { grid-area: vol; justify-content: center; margin-top: 22px; }
+.mbar.full .mb-right { gap: 0; }
+.mbar.full button.mb-volb { width: 46px; height: 46px; }
+.mbar.full .mb-volb .mi { width: 23px; height: 23px; }
+.mbar.full input.mb-vol { width: 0; opacity: 0; visibility: hidden; transition: width .25s cubic-bezier(.3, .8, .3, 1), opacity .2s, margin .25s, visibility 0s .25s; }
+.mbar.full.vol-open input.mb-vol { width: 150px; margin: 0 14px 0 6px; opacity: 1; visibility: visible; transition: width .25s cubic-bezier(.3, .8, .3, 1), opacity .2s, margin .25s; }
 .mbar.full .mb-note { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: calc(100vw - 140px); }
 @media (min-width: 861px) { .mbar.full { --art: min(100vh - 430px, 560px); } }   /* room for the volume */
 /* a phone on its side: the cover on the left, everything else beside it */
