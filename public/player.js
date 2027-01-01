@@ -307,7 +307,7 @@ window.GlassPlayer = (function () {
         rows.push(mrow('‹ Back', '', () => { menuName = 'subs'; renderMenu(); }));
       } else {
         const s = sub();
-        rows.push(mrow('Subtitles', '', null, { head: true }));
+        rows.push(mrow('Subtitles', s ? s.source() : '', null, { head: true }));
         if (!s || s.state === 'loading') rows.push(mrow('Loading…', '', null, { dim: true }));
         else if (s.state === 'none') rows.push(mrow('Not available for this video', '', null, { dim: true }));
         else {

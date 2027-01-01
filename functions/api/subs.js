@@ -1,4 +1,5 @@
 import { ID_RE, json } from '../../lib/util.js';
+import { fromHelper, fromWorker } from '../../lib/helper.js';
 import { fetchPlayer } from './stream.js';
 
 // GET /api/subs?id=VIDEO_ID  ->  { tracks: [{ lang, label, auto, base }], board }
@@ -28,11 +29,15 @@ function parseBoard(spec) {
   }
 }
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!ID_RE.test(id)) return json({ error: 'Invalid video ID.' }, 400);
 
+  const helped = await fromHelper(request, env);
+  if (helped) return helped;
+
   const data = await fetchPlayer(id).catch(() => null);
+  if (!data) return fromWorker(json({ error: "YouTube wouldn't give this video's details (it may be blocking this server)." }, 502), env);
   const raw = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
   const tracks = raw
     .filter((c) => c.baseUrl)
@@ -46,5 +51,5 @@ export async function onRequestGet({ request }) {
     .sort((a, b) => Number(a.auto) - Number(b.auto));
 
   const board = parseBoard(data?.storyboards?.playerStoryboardSpecRenderer?.spec);
-  return json({ tracks, board });
+  return fromWorker(json({ tracks, board }), env);
 }

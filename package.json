@@ -7,6 +7,7 @@
     "dev": "node scripts/build-deploy.mjs && wrangler dev --port 8788",
     "deploy": "node scripts/build-deploy.mjs && wrangler deploy",
     "deploy:personal": "node scripts/build-deploy.mjs && wrangler deploy -c wrangler.personal.toml",
+    "helper": "node --env-file=.helper.env helper/server.mjs",
     "test": "node test/stub-test.mjs"
   },
   "devDependencies": {

@@ -111,6 +111,7 @@ async function api(path, opts = {}) {
       ...(opts.body ? { 'content-type': 'application/json' } : {}),
     },
   });
+  if (opts.onResponse) opts.onResponse(res);
   if (res.status === 401) {
     localStorage.removeItem(TOKEN_KEY);
     showLogin('Incorrect password.');
@@ -1044,6 +1045,10 @@ function attachSubtitles(pl, id) {
   const sub = { state: 'loading', tracks: [], active: null, loading: null, error: '', cues: [], seq: 0, onchange: null };
   pl.ytSubs = sub;
   const changed = () => { if (sub.onchange) sub.onchange(); };
+  // who fetched them, for the menu: the lines on screen, or the list while none are on ('' when no helper is set up)
+  const from = (res) => ({ pc: 'Your PC', cloudflare: 'Cloudflare' })[res.headers.get('x-subs-from')] || '';
+  let listFrom = '', cuesFrom = '';
+  sub.source = () => (sub.active ? cuesFrom : listFrom);
 
   // size / color / style of the overlay
   sub.fmt = { ...SUB_FMT_DEFAULT };
@@ -1087,10 +1092,11 @@ function attachSubtitles(pl, id) {
     try {
       const u = new URL(track.base);
       u.searchParams.set('fmt', 'json3');
-      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())), track.auto);
+      let got = '';
+      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString()), { onResponse: (r) => { got = from(r); } }), track.auto);
       if (my !== sub.seq) return;
       if (!cues.length) throw new Error('empty');
-      sub.cues = cues; sub.active = track;
+      sub.cues = cues; sub.active = track; cuesFrom = got;
       try { localStorage.setItem(SUBS_PREF, track.lang + (track.auto ? ':auto' : '')); } catch { /* ignore */ }
     } catch (e) {
       if (my !== sub.seq || e.message === 'unauthorized') return;
@@ -1146,7 +1152,7 @@ function attachSubtitles(pl, id) {
   const iv = setInterval(tick, 60);
   pl.on('dispose', () => clearInterval(iv));
 
-  api('/subs?id=' + id).then((d) => {
+  api('/subs?id=' + id, { onResponse: (r) => { listFrom = from(r); } }).then((d) => {
     if (pl.isDisposed && pl.isDisposed()) return;
     try { if (pl.np) pl.np.setBoard(d && d.board); else attachSeekPreview(pl, d && d.board); } catch { /* preview is optional */ }
     sub.tracks = (d && d.tracks) || [];
@@ -1251,7 +1257,7 @@ function registerSettingsButton() {
         rows.push(this.row('Reset', '', () => sub.fmtReset()));
       } else if (this.view === 'subs') {
         const sub = pl.ytSubs;
-        rows.push(this.row('Subtitles', '', toRoot, { head: true }));
+        rows.push(this.row('Subtitles', sub.source(), toRoot, { head: true }));
         rows.push(this.row('Off', '', () => { sub.choose(null); toRoot(); }, { on: !sub.active && !sub.loading }));
         sub.tracks.forEach((t) => {
           const busy = sub.loading === t;

@@ -15,6 +15,7 @@ const env = {
   },
 };
 
+const realHttp = globalThis.fetch;   // for talking to the local subtitle helper below
 const calls = [];
 globalThis.fetch = async (url) => {
   const u = String(url);
@@ -204,6 +205,67 @@ assert.equal(parseISODuration('PT4M'), 240);
   assert.deepEqual([parts.IHDR.readUInt32BE(0), parts.IHDR.readUInt32BE(4)], [180, 180]);
   assert.equal(inflateSync(parts.IDAT).length, 180 * 541);
   for (const bad of ['/app-icon/red.png', '/app-icon/14173f-080a18-c4b5fd.png', '/app-icon/']) assert.equal((await get(bad)).status, 404);
+}
+
+// subtitles: the helper on your own computer is asked first, and the Worker fetches them itself when it can't
+{
+  const { createHelper } = await import('../helper/server.mjs');
+  const realFetch = globalThis.fetch;
+  const player = { playabilityStatus: { status: 'OK' }, streamingData: {}, captions: { playerCaptionsTracklistRenderer: {
+    captionTracks: [{ languageCode: 'en', name: { simpleText: 'English' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ' }] } } };
+  const cues = encodeURIComponent('https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&fmt=json3');
+  let seen = [], helper = () => new Response('{"tracks":["home"]}'), blocked = false;
+  globalThis.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    seen.push(u);
+    if (u.startsWith('https://helper.test/')) { assert.equal(opts.headers.authorization, 'Bearer s3cret'); return helper(); }
+    if (blocked) return new Response('{"playabilityStatus":{"status":"LOGIN_REQUIRED"}}');
+    return new Response(u.includes('/player') ? JSON.stringify(player) : '{"events":[]}');
+  };
+  const withHelper = { ...env, API_TOKEN: 'pw', SUBS_HELPER_URL: 'https://helper.test', SUBS_HELPER_TOKEN: 's3cret' };
+  const get = async (path, e = withHelper) => {
+    seen = [];
+    const r = await worker.fetch(new Request('https://x/api/' + path, { headers: { authorization: 'Bearer pw' } }), e, { waitUntil() {} });
+    return { status: r.status, from: r.headers.get('x-subs-from'), body: await r.json() };
+  };
+
+  assert.deepEqual((await get('subs?id=dQw4w9WgXcQ')).body, { tracks: ['home'] }, 'the list comes from the helper');
+  assert.deepEqual(seen, ['https://helper.test/api/subs?id=dQw4w9WgXcQ'], 'and YouTube is not asked from the Worker');
+  assert.equal((await get('subs?id=dQw4w9WgXcQ')).from, 'pc');
+  assert.equal((await get('captions?url=' + cues)).from, 'pc');
+  assert.deepEqual(seen, ['https://helper.test/api/captions?url=' + cues], 'the cues too, with their address intact');
+
+  // asleep, tunnel down, wrong token, empty: each falls back, and a helper 401 never reaches the page (it would sign you out)
+  for (const bad of [() => { throw new Error('down'); }, () => new Response('', { status: 530 }), () => new Response('{}', { status: 401 }), () => new Response('')]) {
+    helper = bad;
+    const r = await get('subs?id=dQw4w9WgXcQ');
+    assert.deepEqual([r.status, r.from, r.body.tracks[0].lang], [200, 'cloudflare', 'en']);
+    const c = await get('captions?url=' + cues);
+    assert.deepEqual([c.status, c.from], [200, 'cloudflare']);
+  }
+  assert.equal((await get('subs?id=dQw4w9WgXcQ', { ...withHelper, SUBS_HELPER_URL: undefined })).from, null, 'no label without a helper');
+  assert.ok(!seen.some((u) => u.includes('helper.test')), 'not set up: never asked');
+  blocked = true;
+  assert.equal((await get('subs?id=dQw4w9WgXcQ')).status, 502, 'a refusal is an error, not "no subtitles"');
+  blocked = false;
+  for (const no of ['https://www.youtube.com/redirect?q=x', 'http://www.youtube.com/api/timedtext', 'https://evil.com/api/timedtext']) {
+    assert.equal((await get('captions?url=' + encodeURIComponent(no))).status, 403);
+    assert.deepEqual(seen, [], 'nothing is fetched for other addresses');
+  }
+
+  // the helper itself: needs the token, and answers only the two subtitle routes
+  assert.throws(() => createHelper(''));
+  const server = createHelper('s3cret');
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const at = `http://127.0.0.1:${server.address().port}/api/`;
+  const ask = (path, token) => realHttp(at + path, { headers: token ? { authorization: 'Bearer ' + token } : {} });
+  assert.equal((await ask('subs?id=dQw4w9WgXcQ')).status, 401);
+  assert.equal((await ask('subs?id=dQw4w9WgXcQ', 'wrong')).status, 401);
+  assert.equal((await ask('list', 's3cret')).status, 404);
+  const good = await ask('subs?id=dQw4w9WgXcQ', 's3cret');
+  assert.deepEqual([good.status, (await good.json()).tracks[0].lang], [200, 'en']);
+  server.closeAllConnections(); server.close();
+  globalThis.fetch = realFetch;
 }
 
 console.log('all stub tests passed');
