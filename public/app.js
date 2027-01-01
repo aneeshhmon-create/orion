@@ -38,6 +38,7 @@ const ICONS = {
   circle: '<circle cx="12" cy="12" r="9"/>',
   list: '<path d="M4 6h11M4 11h11M4 16h6"/><path d="M15 14l6 3.5-6 3.5z" fill="currentColor" stroke="none"/>',
   tag: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2" fill="currentColor" stroke="none"/>',
+  comment: '<path d="M20.5 11.8a8.3 8.3 0 01-12.2 7.3L3.5 20.5l1.4-4.6A8.3 8.3 0 1120.5 11.8z"/>',
   trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
 };
@@ -1213,6 +1214,11 @@ function playlistSidebar(pl, activeId) {
   return side;
 }
 
+// A round icon button for the row under a video; its name shows in a small bubble on hover
+function toolBtn(icon, name, onclick, cls = '') {
+  return h('button', { type: 'button', class: 'tool ' + cls, 'aria-label': name, 'data-tip': name, onclick }, ico(icon));
+}
+
 // ---------- comments under a video ----------
 // Read-only. Fetched when you scroll near them, 20 at a time and only when asked for more.
 function ago(iso) {
@@ -1306,15 +1312,18 @@ function commentsSection(id) {
 
   // Closed until you ask: nothing is shown, or even fetched, before the button is pressed.
   const body = h('div', {}, h('div', { class: 'sec-head' }, h('h2', {}, 'Comments'), seg), list, msg, more);
-  body.hidden = true;
   let asked = false;
-  const toggle = h('button', { type: 'button', class: 'cm-toggle', 'aria-expanded': 'false', onclick: () => {
-    body.hidden = !body.hidden;
-    toggle.textContent = body.hidden ? 'Show comments' : 'Hide comments';
-    toggle.setAttribute('aria-expanded', String(!body.hidden));
-    if (!body.hidden && !asked) { asked = true; load(); }
-  } }, 'Show comments');
-  return h('section', { class: 'comments', 'aria-label': 'Comments' }, toggle, body);
+  const section = h('section', { class: 'comments', 'aria-label': 'Comments' }, body);
+  section.hidden = true;
+  const toggle = toolBtn('comment', 'Comments', () => {
+    section.hidden = !section.hidden;
+    toggle.setAttribute('aria-expanded', String(!section.hidden));
+    if (section.hidden) return;
+    if (!asked) { asked = true; load(); }
+    section.scrollIntoView({ block: 'nearest', behavior: 'smooth' });      // on phones they can be below a playlist
+  });
+  toggle.setAttribute('aria-expanded', 'false');
+  return { section, toggle };
 }
 
 // The newest saved position of one video. Another device may have moved it since this page loaded, so ask the
@@ -1365,10 +1374,15 @@ async function renderWatch(id) {
     S.progress[id] = { ...p, done: !p.done, at: Date.now() };
     if (S.progress[id].done) countFinished();
     saveBackup(); lastSync = 0; pushProgress();
-    doneBtn.replaceChildren(...doneLabel());
+    paintDone();
   };
-  const doneLabel = () => (S.progress[id]?.done ? [ico('circle'), 'Mark unwatched'] : [ico('check-circle'), 'Mark watched']);
-  const doneBtn = h('button', { onclick: toggleDone }, ...doneLabel());
+  const doneBtn = toolBtn('check', 'Mark watched', toggleDone);
+  const paintDone = () => {
+    const done = !!S.progress[id]?.done;
+    doneBtn.setAttribute('aria-pressed', String(done));
+    doneBtn.dataset.tip = done ? 'Watched' : 'Mark watched';
+  };
+  paintDone();
 
   const tagsEl = h('div', { class: 'tags' });
   const drawTags = () => tagsEl.replaceChildren(...(v.tags || []).map((t) => h('span', { class: 'tag' }, '#' + t)));
@@ -1386,6 +1400,7 @@ async function renderWatch(id) {
     h('p', {}, 'Loading stream…'));
   iframeWrap.append(loadingEl);
 
+  const comments = commentsSection(id);
   const pl = playlistOf(id);
   // straight to where you came from; opened by link: the video's playlist, else the queue
   const goBack = () => {
@@ -1399,13 +1414,15 @@ async function renderWatch(id) {
         iframeWrap,
         h('div', { class: 'watchmeta' },
           h('h2', {}, v.title),
-          h('div', { class: 'dim' }, v.channel ? h('a', { href: chanHref(v) }, v.channel) : null),
-          tagsEl,
-          h('div', { class: 'row actions' }, doneBtn,
-            h('button', { onclick: editTags }, ico('tag'), 'Edit tags'),
-            h('button', { class: 'danger', onclick: removeVideo }, ico('trash'), 'Remove')))),
+          h('div', { class: 'watch-row' },
+            h('div', { class: 'dim' }, v.channel ? h('a', { href: chanHref(v) }, v.channel) : null),
+            h('div', { class: 'tools', role: 'group', 'aria-label': 'Video actions' }, doneBtn,
+              toolBtn('tag', 'Edit tags', editTags),
+              comments.toggle,
+              toolBtn('trash', 'Remove', removeVideo, 'danger'))),
+          tagsEl)),
       pl ? playlistSidebar(pl, id) : null,
-      commentsSection(id)));
+      comments.section));
 
   // Play through YouTube's official embedded player, driven by Video.js via the
   // videojs-youtube tech. Video.js keeps the same API (currentTime, duration,
@@ -1413,7 +1430,7 @@ async function renderWatch(id) {
   // Nothing here scrapes YouTube or proxies streams, so it works from any network.
   await freshProgress(id);
   if (curId !== id) return;                    // left this video while waiting
-  doneBtn.replaceChildren(...doneLabel());
+  paintDone();
   loadingEl.remove();
 
   const startTime = resumePoint(S.progress[id]);
