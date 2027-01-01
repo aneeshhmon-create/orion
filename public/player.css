@@ -34,6 +34,17 @@
     calc(50% - var(--hole) / 2) calc(50% - var(--hole) / 2));
 }
 
+/* double tap: how far it jumped, on the side that was tapped */
+.np-tap {
+  position: absolute; top: 50%; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%;
+  font: 700 19px/68px var(--font); text-align: center; font-variant-numeric: tabular-nums;
+  background: rgba(20, 16, 46, .78); border: 1px solid rgba(165,150,235,.35);
+  opacity: 0; transform: scale(.8); transition: opacity .18s, transform .18s;
+}
+.np-tap.left { left: 17%; }
+.np-tap.right { left: 83%; }
+.np-tap.on { opacity: 1; transform: none; }
+
 /* ── dock ── */
 .np-dock {
   position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 8px 14px 6px; border-radius: 24px; pointer-events: auto;

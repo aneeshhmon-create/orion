@@ -218,12 +218,10 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 }
 .tool { position: relative; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); }
 .tool .ico { width: 20px; height: 20px; }
-.tool:hover { color: var(--ink); background: rgba(165,150,235,.16); }
 .tool[aria-expanded="true"] { color: var(--ink); background: rgba(165,150,235,.2); }
 .tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover { color: #fff; background: var(--accent); }
 .tool.danger { margin-left: 9px; }
 .tool.danger::before { content: ""; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 1px; background: var(--glass-line); }
-button.tool.danger:hover { color: #ff9db0; background: rgba(255,110,140,.14); }
 .tool::after {
   content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 11px); transform: translate(-50%, 4px); z-index: 5;
   padding: 7px 11px; border-radius: 9px; font-size: 12.5px; color: var(--ink); background: #1b1930; border: 1px solid var(--glass-line);
@@ -231,7 +229,15 @@ button.tool.danger:hover { color: #ff9db0; background: rgba(255,110,140,.14); }
 }
 .tool:last-child::after { left: auto; right: 0; transform: translate(0, 4px); }
 .tool:focus-visible::after { opacity: 1; }
-@media (hover: hover) { .tool:hover::after { opacity: 1; } }
+@media (hover: hover) {
+  .tool:not([aria-pressed="true"]):hover { color: var(--ink); background: rgba(165,150,235,.16); }
+  button.tool.danger:hover { color: #ff9db0; background: rgba(255,110,140,.14); }
+  .tool:hover::after { opacity: 1; }
+}
+/* a phone keeps "hover" on whatever was tapped last, so there it must look like nothing */
+@media (hover: none) {
+  button.tool:not([aria-pressed="true"]):not([aria-expanded="true"]):hover { color: var(--muted); background: none; }
+}
 
 .overlay {
   position: absolute; inset: 0; z-index: 2; background: rgba(0, 0, 0, .96); color: var(--ink);

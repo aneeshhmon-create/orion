@@ -89,7 +89,8 @@ window.GlassPlayer = (function () {
     dock.append(seek, row);
 
     const menu = el('div', 'np-menu', { role: 'menu' });
-    ui.append(scrim, shield, dock, menu);
+    const tapL = el('div', 'np-tap left', { 'aria-hidden': 'true' }), tapR = el('div', 'np-tap right', { 'aria-hidden': 'true' });
+    ui.append(scrim, shield, tapL, tapR, dock, menu);
     root.appendChild(ui);
 
     // ---------- state ----------
@@ -116,6 +117,30 @@ window.GlassPlayer = (function () {
     // iOS then sends touchstart and emulated mouse events for the same tap; `hidAt` keeps those from bringing them back.
     let hidAt = 0;
     const justHid = () => Date.now() - hidAt < 600;
+    // Double tap (touch): 5 seconds back on the left half, forward on the right; each further quick tap adds 5 more.
+    // The first tap shows or hides the controls at once as always, and the seek then leaves them hidden. Caught on the way
+    // down, because the first tap may just have brought the dock up under the finger: the second must not press it.
+    const TAP_S = 5;
+    let tap = null, tapTimer = null;                       // tap: { side, at, n (seeks so far), from (position before them) }
+    on(ui, 'pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      const r = ui.getBoundingClientRect(), side = e.clientX < r.left + r.width / 2 ? -1 : 1, now = Date.now();
+      const again = tap && e.isPrimary && !menuName && tap.side === side && now - tap.at < (tap.n ? 600 : 350);
+      if (!again) { tap = e.target === shield && e.isPrimary && !menuName ? { side, at: now, n: 0, from: 0 } : null; return; }
+      e.stopPropagation();
+      wokeAt = hidAt = now;                                // nor may the click and mouse events this tap sends afterwards
+      setIdle(true);
+      if (!tap.n) tap.from = pl.currentTime() || 0;        // counted from here: the player reports its old position for a moment after a seek
+      tap.n++; tap.at = now;
+      const d = dur(), t = tap.from + side * TAP_S * tap.n;
+      pl.currentTime(Math.max(0, d ? Math.min(t, Math.max(0, d - 0.5)) : t));
+      const mark = side < 0 ? tapL : tapR;
+      (side < 0 ? tapR : tapL).classList.remove('on');
+      mark.textContent = (side < 0 ? '\u2212' : '+') + TAP_S * tap.n;
+      mark.classList.add('on');
+      clearTimeout(tapTimer); tapTimer = setTimeout(() => mark.classList.remove('on'), 550);
+    }, true);
+    on(ui, 'pointercancel', () => { tap = null; }, true);  // it was a scroll, not a tap
     on(shield, 'pointerdown', (e) => {
       if (e.pointerType !== 'touch' || menuName || ui.classList.contains('idle')) return;
       setIdle(true); hidAt = Date.now();
@@ -167,7 +192,10 @@ window.GlassPlayer = (function () {
       wake();
     }
 
-    for (const ev of ['pause', 'ended']) pl.on(ev, wake);      // stopped: show the controls briefly, then they hide as usual
+    // stopped: show the controls briefly, then they hide as usual (YouTube can report a passing "pause" right after a
+    // seek; after a double tap that one must not bring them back)
+    pl.on('pause', () => { if (!(tap && tap.n && Date.now() - tap.at < 1500)) wake(); });
+    pl.on('ended', wake);
     for (const ev of ['play', 'playing']) pl.on(ev, poke);     // started: just restart the countdown
 
     // ---------- scrub bar ----------
