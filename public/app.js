@@ -402,8 +402,8 @@ function renderLibrary() {
   const refresh = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Refresh', title: 'Refresh' },
     svgIcon('', '', '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'));
   refresh.addEventListener('click', () => { refresh.classList.add('spin'); location.reload(); });
-  // background, select, refresh and lens sit in the top bar next to the lock on phones, and at the top of the page on wide screens
-  const tools = h('div', { class: 'lib-tools' }, backdropPicker(), select, refresh, fwrap);
+  // colors, select, refresh and lens sit in the top bar next to the lock on phones, and at the top of the page on wide screens
+  const tools = h('div', { class: 'lib-tools' }, colorPicker(), select, refresh, fwrap);
   const head = h('div', { class: 'page-head' });
   libTools = { tools, head };
   placeLibTools();
@@ -412,26 +412,38 @@ function renderLibrary() {
   draw();
 }
 
-// The background colour: a button that opens a colour wheel under it. Dragging shows the colour at once; letting go keeps it.
-function backdropPicker() {
-  const btn = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Background color', title: 'Background color', 'aria-expanded': 'false' }, ico('palette'));
+// The colours: a button that opens a menu (background or accent), and each opens the same colour wheel for its own colour.
+// Dragging shows the colour at once; letting go keeps it. theme.js does the painting. A typed background code gives only its
+// hue and strength, as the page always stays dark; an accent code is used as it is, unless it is very dark or very light.
+function colorPicker() {
+  const KINDS = [['Background color', Theme.background], ['Accent color', Theme.accent]];
+  let store = null;                                          // the one whose wheel is open
+
+  const btn = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Colors', title: 'Colors', 'aria-expanded': 'false' }, ico('palette'));
+  const dots = KINDS.map(() => h('span', { class: 'bg-dot' }));
+  const rows = KINDS.map(([label, s], i) => h('button', { type: 'button', class: 'bg-row', onclick: () => openWheel(label, s) }, dots[i], label, ico('back')));
+  const menu = h('div', { class: 'bg-menu' }, rows);
+  const back = h('button', { type: 'button', class: 'bg-back', onclick: () => { const i = KINDS.findIndex((k) => k[1] === store); openMenu(); rows[i]?.focus({ preventScroll: true }); } });
   const knob = h('span', { class: 'bg-knob' });
-  const wheel = h('div', { class: 'bg-wheel', role: 'slider', tabindex: '0', 'aria-label': 'Background color: left and right change the color, up and down its strength',
-    'aria-valuemin': '0', 'aria-valuemax': '359' }, knob);
+  const wheel = h('div', { class: 'bg-wheel', role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '359' }, knob);
+  const hex = h('input', { type: 'text', class: 'bg-hex', 'aria-label': 'Hex code', placeholder: '#rrggbb', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' });
   const reset = h('button', { type: 'button', class: 'bg-reset' }, 'Reset to violet');
-  const pop = h('div', { class: 'bg-pop', hidden: true, role: 'dialog', 'aria-label': 'Background color' }, wheel, reset);
+  const panel = h('div', { class: 'bg-panel', hidden: true }, back, wheel, hex, reset);
+  const pop = h('div', { class: 'bg-pop', hidden: true, role: 'dialog', 'aria-label': 'Colors' }, menu, panel);
   const box = h('div', { class: 'bgpick' }, btn, pop);
 
-  const paint = () => {
-    const { h: hue, k } = Backdrop.get(), a = hue * Math.PI / 180;
+  const codeOf = (c) => c.hex || Theme.wheelHex(c);
+  const paint = (typing) => {
+    const c = store.get(), { h: hue, k } = c, a = hue * Math.PI / 180;
     knob.style.left = 50 + 50 * k * Math.sin(a) + '%';
     knob.style.top = 50 - 50 * k * Math.cos(a) + '%';
     wheel.setAttribute('aria-valuenow', String(Math.round(hue)));
     wheel.setAttribute('aria-valuetext', `Hue ${Math.round(hue)}, strength ${Math.round(k * 100)}%`);
-    reset.disabled = !Backdrop.custom();
+    if (!typing) { hex.value = codeOf(c); hex.removeAttribute('aria-invalid'); }
+    reset.disabled = !store.custom();
     paintThemeColor();
   };
-  const pick = (c) => { Backdrop.show(c); paint(); };
+  const pick = (c) => { store.show(c); paint(); };
   const pickAt = (e) => {
     const r = wheel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
@@ -440,23 +452,53 @@ function backdropPicker() {
   let dragging = false;
   wheel.addEventListener('pointerdown', (e) => { if (e.button) return; dragging = true; wheel.setPointerCapture(e.pointerId); pickAt(e); });
   wheel.addEventListener('pointermove', (e) => { if (dragging) pickAt(e); });
-  wheel.addEventListener('lostpointercapture', () => { dragging = false; Backdrop.save(); });
+  wheel.addEventListener('lostpointercapture', () => { dragging = false; store?.save(); });
   wheel.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key];
     if (!step) return;
     e.preventDefault();
-    const c = Backdrop.get();
+    const c = store.get();
     pick({ h: (c.h + step[0] + 360) % 360, k: Math.min(1, Math.max(0, Math.round((c.k + step[1]) * 100) / 100)) });
-    Backdrop.save();
+    store.save();
   });
-  reset.addEventListener('click', () => { pick(null); Backdrop.save(); wheel.focus({ preventScroll: true }); });
+  reset.addEventListener('click', () => { pick(null); store.save(); wheel.focus({ preventScroll: true }); });
 
+  // six digits show as soon as they are typed; three only on Enter or when leaving the box, as they may be half of six
+  hex.addEventListener('input', () => {
+    hex.removeAttribute('aria-invalid');
+    const c = hex.value.trim().replace('#', '').length === 6 && Theme.readHex(hex.value);
+    if (c) { store.show(c); paint(true); store.save(); }
+  });
+  const useHex = () => {
+    const c = Theme.readHex(hex.value);
+    if (c && c.hex !== codeOf(store.get())) { pick(c); store.save(); }
+    return !!c;
+  };
+  hex.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !useHex()) hex.setAttribute('aria-invalid', 'true'); });
+  hex.addEventListener('blur', () => { if (store) { useHex(); paint(); } });
+  hex.addEventListener('focus', () => hex.select());
+
+  function leaveWheel() { if (store) { useHex(); store = null; } }
+  function openMenu() {
+    leaveWheel();
+    KINDS.forEach(([, s], i) => { dots[i].style.background = codeOf(s.get()); });
+    menu.hidden = false; panel.hidden = true;
+  }
+  function openWheel(label, s) {
+    store = s;
+    back.replaceChildren(ico('back'), label);
+    back.setAttribute('aria-label', `${label}, back to colors`);
+    wheel.setAttribute('aria-label', `${label}: left and right change the color, up and down its strength`);
+    menu.hidden = true; panel.hidden = false;
+    paint();
+    back.focus({ preventScroll: true });
+  }
   const outside = (e) => { if (!box.contains(e.target)) toggle(false); };
   function toggle(open) {
+    if (open) { openMenu(); document.addEventListener('pointerdown', outside); }
+    else { leaveWheel(); document.removeEventListener('pointerdown', outside); }
     pop.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
-    if (open) { paint(); document.addEventListener('pointerdown', outside); }
-    else document.removeEventListener('pointerdown', outside);
   }
   btn.addEventListener('click', () => toggle(pop.hidden));
   box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); toggle(false); btn.focus(); } });

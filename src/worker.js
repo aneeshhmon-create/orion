@@ -2,6 +2,7 @@
 // routed here the way Cloudflare Pages used to route them (file name = path, onRequestGet / onRequestPost / onRequest,
 // with functions/api/_middleware.js in front of every /api request). The route files are unchanged.
 import { json } from '../lib/util.js';
+import { iconColors, iconResponse } from '../lib/icon.js';
 import { onRequest as middleware } from '../functions/api/_middleware.js';
 import * as add from '../functions/api/add.js';
 import * as addPlaylist from '../functions/api/add-playlist.js';
@@ -53,6 +54,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/yt-iframe-api.js') return ytIframeApi();
+    const icon = iconColors(url.pathname);
+    if (icon) return iconResponse(icon);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
 
     const mod = Object.hasOwn(ROUTES, url.pathname.slice(5)) ? ROUTES[url.pathname.slice(5)] : null;

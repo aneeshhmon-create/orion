@@ -185,4 +185,25 @@ assert.equal(extractId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), null);
 assert.equal(extractId('https://evil.com/watch?v=dQw4w9WgXcQ'), null);
 assert.equal(parseISODuration('PT4M'), 240);
 
+// the home screen icon: a whole PNG for a valid address, and nothing else answers there
+{
+  const { inflateSync, crc32 } = await import('node:zlib');
+  const assets = { ...env, ASSETS: { fetch: async () => new Response('asset', { status: 404 }) } };
+  const get = (path) => worker.fetch(new Request('https://x' + path), assets, { waitUntil() {} });
+  const r = await get('/app-icon/14173f-080a18-c4b5fd-8b5cf6.png');
+  assert.equal(r.headers.get('content-type'), 'image/png');
+  const png = Buffer.from(await r.arrayBuffer());
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  const parts = {};
+  for (let at = 8; at < png.length;) {
+    const n = png.readUInt32BE(at), body = png.subarray(at + 4, at + 8 + n);
+    assert.equal(png.readUInt32BE(at + 8 + n), crc32(body));
+    parts[body.subarray(0, 4)] = body.subarray(4);
+    at += 12 + n;
+  }
+  assert.deepEqual([parts.IHDR.readUInt32BE(0), parts.IHDR.readUInt32BE(4)], [180, 180]);
+  assert.equal(inflateSync(parts.IDAT).length, 180 * 541);
+  for (const bad of ['/app-icon/red.png', '/app-icon/14173f-080a18-c4b5fd.png', '/app-icon/']) assert.equal((await get(bad)).status, 404);
+}
+
 console.log('all stub tests passed');
