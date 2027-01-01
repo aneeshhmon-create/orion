@@ -580,7 +580,10 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a { color: #d6d2ee; }
   .tabs a:hover, .tabs a[aria-current="page"] { color: #fff; }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
-  .tabs a[aria-current="page"]::before { left: 1px; top: 50%; bottom: auto; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; }
+  /* the current item reaches out to the screen edge (the rail is padded 12px), so its line sits flush there; the icon stays put */
+  .tabs a[aria-current="page"] { width: 64px; margin-left: -12px; padding-left: 24px; border-radius: 0 14px 14px 0; }
+  .rail.open .tabs a[aria-current="page"] { width: calc(var(--dock-item) + 12px); }
+  .tabs a[aria-current="page"]::before { left: 0; top: 50%; bottom: auto; width: 3px; height: 22px; margin-top: -11px; border-radius: 0 3px 3px 0; }
   /* names arrive one by one, top to bottom, each sliding in from the left; closing is a plain quick fade */
   .tabs a:nth-child(1) { --i: 0; } .tabs a:nth-child(2) { --i: 1; } .tabs a:nth-child(3) { --i: 2; } .tabs a:nth-child(4) { --i: 3; } .tabs a:nth-child(5) { --i: 4; } .lock { --i: 5; }
   .tabs span, .lock span { opacity: 0; text-shadow: var(--shade); transition: opacity .15s; }
@@ -593,54 +596,9 @@ button.primary:hover { filter: brightness(1.12); }
   .lock .ico { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
 }
 
-/* ── Orion branded search loading screen ── */
-.search-loading {
-  position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center;
-  overflow: hidden; background:
-    radial-gradient(ellipse 55% 55% at 100% 100%, rgba(32,22,66,.24), transparent 75%),
-    radial-gradient(ellipse 45% 45% at 0% 85%, rgba(32,22,66,.20), transparent 75%),
-    radial-gradient(ellipse at 50% 45%, rgba(110,70,220,.18), transparent 45%),
-    #121120;
-}
-.search-loading::before {
-  content: ""; position: absolute; width: min(76vw, 620px); aspect-ratio: 1;
-  border-radius: 50%; background: rgba(147,128,214,.07); filter: blur(75px);
-  animation: orion-aura 3.2s ease-in-out infinite alternate;
-}
-.search-loading-inner {
-  position: relative; display: flex; flex-direction: column; align-items: center;
-  gap: 13px; padding: 32px; text-align: center;
-  animation: orion-loader-enter .55s cubic-bezier(.2,.8,.2,1) both;
-}
-.orion-loader-mark { width: 76px !important; height: 76px !important; overflow: visible; }
-.orion-loader-mark circle {
-  fill: #f4f4f5; transform-box: fill-box; transform-origin: center;
-  animation: orion-dot-pulse 1.25s ease-in-out infinite;
-}
-.orion-loader-mark circle:nth-child(1) { animation-delay: 0s; }
-.orion-loader-mark circle:nth-child(2) { fill: #a08fd8; animation-delay: .19s; }
-.orion-loader-mark circle:nth-child(3) { animation-delay: .38s; }
-.search-loading-wordmark {
-  margin-top: 2px; color: #f4f4f5; font-size: 25px; line-height: 1;
-  font-weight: 800; letter-spacing: -.04em;
-}
-.search-loading-caption {
-  margin-top: 3px; color: rgba(200,205,235,.7); font-size: 14px;
-  letter-spacing: .025em; animation: orion-caption 1.8s ease-in-out infinite;
-}
 .search-results-enter { animation: orion-results-in .38s ease-out both; }
-@keyframes orion-dot-pulse {
-  0%, 100% { opacity: .58; transform: scale(.82); filter: drop-shadow(0 0 0 rgba(147,128,214,0)); }
-  45% { opacity: 1; transform: scale(1.28); filter: drop-shadow(0 0 9px rgba(147,128,214,.9)); }
-}
-@keyframes orion-aura { from { transform: scale(.88); opacity: .55; } to { transform: scale(1.12); opacity: 1; } }
-@keyframes orion-loader-enter { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
-@keyframes orion-caption { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes orion-results-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .search-loading::before, .orion-loader-mark circle, .search-loading-caption,
-  .search-loading-inner, .search-results-enter { animation: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { .search-results-enter { animation: none !important; } }
 
 /* Search results: type is expressed through the card surface, not thumbnail badges. */
 .list .item.is-live {
@@ -1254,6 +1212,7 @@ input.mb-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; 
 .mu-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .mu-empty .mi { width: 40px; height: 40px; color: #8f80c4; }
 .mu-loading { display: flex; align-items: center; gap: 14px; padding: 36px 4px; color: var(--muted); }
+.sp-results > .mu-loading { max-width: 760px; margin: 0 auto; }   /* lines up with the centred search box */
 .mu-loading .spinner { width: 26px; height: 26px; border-width: 3px; }
 
 .trks { display: grid; gap: 2px; }

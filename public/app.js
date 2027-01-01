@@ -326,17 +326,10 @@ function renderLibrary() {
     body.replaceChildren(...out);
   }
 
-  // refresh: pull the latest library and progress from the server, keeping the search text
+  // refresh: a real page reload, like Ctrl+R (the address keeps you on the same page)
   const refresh = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Refresh', title: 'Refresh' },
     svgIcon('', '', '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'));
-  refresh.addEventListener('click', async () => {
-    if (refresh.classList.contains('spin')) return;
-    refresh.classList.add('spin');
-    try { await loadAll(); } catch { /* keep what is on screen */ }
-    refresh.classList.remove('spin');
-    if (libTools && libTools.tools === tools) draw();   // still on this page
-    draw();
-  });
+  refresh.addEventListener('click', () => { refresh.classList.add('spin'); location.reload(); });
   // lens + refresh sit in the top bar next to the lock on phones, and at the top of the page on wide screens
   const tools = h('div', { class: 'lib-tools' }, refresh, fwrap);
   const head = h('div', { class: 'page-head' });
@@ -1753,13 +1746,7 @@ async function renderSearch(q) {
     return;
   }
 
-  const logo = markEl();
-  logo.classList.add('orion-loader-mark');
-  const loader = h('div', { class: 'search-loading', role: 'status', 'aria-live': 'polite' },
-    h('div', { class: 'search-loading-inner' },
-      logo,
-      h('div', { class: 'search-loading-wordmark' }, 'Orion'),
-      h('p', { class: 'search-loading-caption' }, 'Finding your next watch…')));
+  const loader = h('div', { class: 'mu-loading', role: 'status' }, h('div', { class: 'spinner' }), 'Searching…');   // under the search box, as in Music
   box.replaceChildren(loader);
 
   try {
