@@ -22,6 +22,7 @@ async function answer(req, token) {
 export function createHelper(token) {
   if (!token) throw new Error('SUBS_HELPER_TOKEN is not set.');
   return http.createServer(async (req, res) => {
+    const t = Date.now();
     let out;
     try { out = await answer(req, token); } catch (e) { out = json({ error: 'Helper error: ' + (e?.message || e) }, 500); }
     const body = await out.text();
@@ -30,7 +31,7 @@ export function createHelper(token) {
       'cache-control': out.headers.get('cache-control') || 'no-store',
     });
     res.end(body);
-    if (out.status !== 200) console.log(`${out.status} ${req.method} ${String(req.url).split('?')[0]}`);
+    console.log(`${out.status} ${req.method} ${String(req.url).split('?')[0]} ${Date.now() - t}ms`);   // no video ids in the log; `orion-subs` counts these lines
   });
 }
 

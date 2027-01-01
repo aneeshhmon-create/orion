@@ -66,6 +66,16 @@ npx wrangler secret put SUBS_HELPER_TOKEN
 npx wrangler secret put SUBS_HELPER_URL
 ```
 
+On Linux, run the two commands of step 3 as systemd user services named `orion-subs-helper` and `orion-subs-tunnel`
+(with the tunnel's settings, including `metrics: 127.0.0.1:7844`, in `~/.cloudflared/orion-subs.yml`), and the `orion-subs` command looks after them:
+
+```bash
+ln -s "$PWD/helper/cli.mjs" ~/.local/bin/orion-subs
+orion-subs                 # is it working?
+orion-subs test <video>    # fetch real subtitles through it
+orion-subs help            # start, stop, restart, enable, disable, logs
+```
+
 The helper answers only the two subtitle routes, and only with that token. A VPN on that computer can get blocked
 the same way Cloudflare does.
 

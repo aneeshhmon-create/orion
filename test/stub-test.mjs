@@ -265,6 +265,10 @@ assert.equal(parseISODuration('PT4M'), 240);
   const good = await ask('subs?id=dQw4w9WgXcQ', 's3cret');
   assert.deepEqual([good.status, (await good.json()).tracks[0].lang], [200, 'en']);
   server.closeAllConnections(); server.close();
+
+  const { countLog } = await import('../helper/cli.mjs');
+  assert.deepEqual(countLog('subtitle helper on http://127.0.0.1:7843\n200 GET /api/subs 312ms\n200 GET /api/captions 90ms\n400 GET /api/subs 1ms\n429 GET /api/captions 80ms\n502 GET /api/subs 700ms\n401 GET /api/subs\n'),
+    { served: 2, failed: 2 }, 'the status command counts real answers, not its own checks');
   globalThis.fetch = realFetch;
 }
 
