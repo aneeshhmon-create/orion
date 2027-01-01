@@ -40,6 +40,7 @@ const ICONS = {
   tag: '<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.2" fill="currentColor" stroke="none"/>',
   comment: '<path d="M20.5 11.8a8.3 8.3 0 01-12.2 7.3L3.5 20.5l1.4-4.6A8.3 8.3 0 1120.5 11.8z"/>',
   trash: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13"/>',
+  palette: '<path d="M12 21a9 9 0 1 1 9-9c0 2.5-1.9 3.7-4 3.7h-2.2a1.9 1.9 0 0 0-1.4 3.1c.8 1 .1 2.2-1.4 2.2z"/><path d="M7.6 12.4h.01M9.4 8.2h.01M14 7.4h.01M17 11h.01"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
 };
 function ico(name) {
@@ -82,9 +83,10 @@ async function refreshLamp() {
   } catch { /* keep the lamp as it is */ }
 }
 
-// ---------- browser chrome colour (the app is always black) ----------
+// ---------- browser chrome colour (follows the page background) ----------
 function paintThemeColor() {
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#121120'));
+  const bg = getComputedStyle(document.documentElement).backgroundColor;
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg));
 }
 
 const S = { videos: [], playlists: [], progress: {}, tag: null, q: '', showDone: false, addsLeft: null, sel: null /* Home's select mode: a Set of video ids */ };
@@ -400,14 +402,65 @@ function renderLibrary() {
   const refresh = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Refresh', title: 'Refresh' },
     svgIcon('', '', '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'));
   refresh.addEventListener('click', () => { refresh.classList.add('spin'); location.reload(); });
-  // select, refresh and lens sit in the top bar next to the lock on phones, and at the top of the page on wide screens
-  const tools = h('div', { class: 'lib-tools' }, select, refresh, fwrap);
+  // background, select, refresh and lens sit in the top bar next to the lock on phones, and at the top of the page on wide screens
+  const tools = h('div', { class: 'lib-tools' }, backdropPicker(), select, refresh, fwrap);
   const head = h('div', { class: 'page-head' });
   libTools = { tools, head };
   placeLibTools();
 
   $app.replaceChildren(head, ...(tagRow ? [tagRow] : []), body, pickBar);
   draw();
+}
+
+// The background colour: a button that opens a colour wheel under it. Dragging shows the colour at once; letting go keeps it.
+function backdropPicker() {
+  const btn = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Background color', title: 'Background color', 'aria-expanded': 'false' }, ico('palette'));
+  const knob = h('span', { class: 'bg-knob' });
+  const wheel = h('div', { class: 'bg-wheel', role: 'slider', tabindex: '0', 'aria-label': 'Background color: left and right change the color, up and down its strength',
+    'aria-valuemin': '0', 'aria-valuemax': '359' }, knob);
+  const reset = h('button', { type: 'button', class: 'bg-reset' }, 'Reset to violet');
+  const pop = h('div', { class: 'bg-pop', hidden: true, role: 'dialog', 'aria-label': 'Background color' }, wheel, reset);
+  const box = h('div', { class: 'bgpick' }, btn, pop);
+
+  const paint = () => {
+    const { h: hue, k } = Backdrop.get(), a = hue * Math.PI / 180;
+    knob.style.left = 50 + 50 * k * Math.sin(a) + '%';
+    knob.style.top = 50 - 50 * k * Math.cos(a) + '%';
+    wheel.setAttribute('aria-valuenow', String(Math.round(hue)));
+    wheel.setAttribute('aria-valuetext', `Hue ${Math.round(hue)}, strength ${Math.round(k * 100)}%`);
+    reset.disabled = !Backdrop.custom();
+    paintThemeColor();
+  };
+  const pick = (c) => { Backdrop.show(c); paint(); };
+  const pickAt = (e) => {
+    const r = wheel.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+    pick({ h: (Math.round(Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360, k: Math.min(1, Math.round(Math.hypot(x, y) * 100) / 100) });
+  };
+  let dragging = false;
+  wheel.addEventListener('pointerdown', (e) => { if (e.button) return; dragging = true; wheel.setPointerCapture(e.pointerId); pickAt(e); });
+  wheel.addEventListener('pointermove', (e) => { if (dragging) pickAt(e); });
+  wheel.addEventListener('lostpointercapture', () => { dragging = false; Backdrop.save(); });
+  wheel.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const c = Backdrop.get();
+    pick({ h: (c.h + step[0] + 360) % 360, k: Math.min(1, Math.max(0, Math.round((c.k + step[1]) * 100) / 100)) });
+    Backdrop.save();
+  });
+  reset.addEventListener('click', () => { pick(null); Backdrop.save(); wheel.focus({ preventScroll: true }); });
+
+  const outside = (e) => { if (!box.contains(e.target)) toggle(false); };
+  function toggle(open) {
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { paint(); document.addEventListener('pointerdown', outside); }
+    else document.removeEventListener('pointerdown', outside);
+  }
+  btn.addEventListener('click', () => toggle(pop.hidden));
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); toggle(false); btn.focus(); } });
+  return box;
 }
 
 let libTools = null;

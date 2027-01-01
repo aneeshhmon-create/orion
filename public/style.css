@@ -537,9 +537,20 @@ body.vjs-full-window { overflow: hidden; }
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 55% at 85% 0%, rgba(112,84,176,.20), transparent 70%),
-    radial-gradient(ellipse 65% 60% at 0% 100%, rgba(128,82,140,.13), transparent 70%),
-    linear-gradient(165deg, #121022 0%, #0a0913 48%, #050409 100%);
+    radial-gradient(ellipse 70% 55% at 85% 0%, var(--sky-1), transparent 70%),
+    radial-gradient(ellipse 65% 60% at 0% 100%, var(--sky-2), transparent 70%),
+    linear-gradient(165deg, var(--sky-3) 0%, var(--sky-4) 48%, var(--sky-5) 100%);
+}
+:root { --sky-1: rgba(112,84,176,.20); --sky-2: rgba(128,82,140,.13); --sky-3: #121022; --sky-4: #0a0913; --sky-5: #050409; --tabs-bg: rgba(18,15,31,.94); }
+/* a colour picked on the wheel (theme.js): the same gradient at the same darkness, with its hues turned together */
+html.tinted {
+  --bg: hsl(calc(var(--tint-h) - 8) calc(var(--tint-k) * 62%) 9.6%);
+  --sky-1: hsl(calc(var(--tint-h) + 6) calc(var(--tint-k) * 74%) 51% / .20);
+  --sky-2: hsl(calc(var(--tint-h) + 36) calc(var(--tint-k) * 52%) 44% / .13);
+  --sky-3: hsl(calc(var(--tint-h) - 5) calc(var(--tint-k) * 72%) 10%);
+  --sky-4: hsl(calc(var(--tint-h) - 6) calc(var(--tint-k) * 72%) 5.5%);
+  --sky-5: hsl(var(--tint-h) calc(var(--tint-k) * 76%) 2.5%);
+  --tabs-bg: hsl(var(--tint-h) calc(var(--tint-k) * 70%) 9% / .94);
 }
 body { background: transparent; }
 .rail, .pl-side, .yt-settings, .item.lead {
@@ -578,7 +589,7 @@ button.primary:hover { filter: brightness(1.12); }
 .more { margin-top: 24px; }
 
 @media (max-width: 860px) {
-  .tabs { background: rgba(18,15,31,.94); }
+  .tabs { background: var(--tabs-bg); }
 }
 @media (max-width: 640px) {
   .list { grid-template-columns: minmax(0, 1fr); }
@@ -791,7 +802,7 @@ button.primary:hover { filter: brightness(1.12); }
 @media (max-width: 860px) {
   /* backdrop-filter on .rail made it the containing block for the fixed bottom tabs,
      which then sat on top of the search box. Solid bar instead of blur. */
-  .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: #121120; }
+  .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); }
 }
 
 /* ── Landscape on notched iPhones: keep everything inside the safe area ────────────────
@@ -991,7 +1002,7 @@ input:focus { background: rgba(165,150,235,.1); border-color: #a08fd8; box-shado
   background: linear-gradient(160deg, rgba(60,50,130,.5), rgba(14,14,36,.6));
   border-color: var(--glass-line); box-shadow: var(--glass-hi), 0 20px 56px rgba(0,0,0,.55);
 }
-@media (max-width: 860px) { .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: #121120; } }
+@media (max-width: 860px) { .rail { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); } }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .rail, .item.lead, .stat, .pl-side, .bars, .kv, .yt-settings, .np-dock { background: #11132b; }
   .overlay { background: rgba(8,10,24,.96); }
@@ -1056,6 +1067,30 @@ input:focus { background: rgba(165,150,235,.1); border-color: #a08fd8; box-shado
 .lib-refresh[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: transparent; }
 .rail-tools { display: none; }
 
+/* Home: the background colour wheel. Round the rim is the hue, towards the middle is greyer. */
+.bgpick { position: relative; }
+.bgpick .lib-refresh[aria-expanded="true"] { color: var(--ink); }
+.bg-pop {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 50; padding: 18px; border-radius: 22px;
+  display: grid; justify-items: center; gap: 14px;
+  background: var(--glass), var(--bg); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi), 0 24px 60px rgba(0,0,0,.55);
+}
+.bg-wheel {
+  position: relative; width: 184px; height: 184px; border-radius: 50%; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none;
+  background:
+    radial-gradient(closest-side, #77757f, rgba(119,117,127,0)),
+    conic-gradient(hsl(0 62% 56%), hsl(60 62% 50%), hsl(120 62% 46%), hsl(180 62% 48%), hsl(240 62% 62%), hsl(300 62% 56%), hsl(360 62% 56%));
+}
+.bg-knob {
+  position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; pointer-events: none;
+  border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5);
+}
+button.bg-reset { padding: 9px 16px; font-size: 13px; color: var(--muted); }
+@media (max-width: 860px) {
+  .bgpick { position: static; }                              /* open from the right edge of the whole row, so it stays on the screen */
+  .rail-tools .lib-tools { position: relative; }
+}
+
 /* Home select mode: a tick on each card, and a bar that stays above the phone tabs and the music bar */
 .item.pick { -webkit-user-select: none; user-select: none; }
 .item.pick > button { visibility: hidden; }
@@ -1086,7 +1121,7 @@ html.has-music .pickbar { bottom: calc(var(--tabs-h, 0px) + var(--mbar-h, 90px) 
   .rail-tools:empty { display: none; }
   .rail .lock { margin-left: 0; }
   .rail .rail-tools:empty + .lock { margin-left: auto; }
-  .rail-tools .lib-tools { gap: 8px; width: 100%; justify-content: flex-end; }
+  .rail-tools .lib-tools { gap: clamp(4px, 2vw, 8px); width: 100%; justify-content: flex-end; }
   .rail-tools .lib-refresh, .rail-tools .fsearch, .rail-tools .fs-lens { width: 42px; height: 42px; }
   .rail-tools .fsearch { margin: 0; flex: none; }
   .rail-tools .fsearch.open { flex: 1; width: auto; }
