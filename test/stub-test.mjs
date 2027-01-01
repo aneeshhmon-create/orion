@@ -102,6 +102,65 @@ assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'v
   assert.deepEqual(left(), ['groupvideo4']);
 }
 
+// saved captions: which tracks are kept, the sync route, and /api/subs + /api/captions when YouTube refuses the server
+{
+  const { pickTracks, slimJson3 } = await import('../lib/captions.js');
+  const T = (languageCode, kind) => ({ languageCode, kind, baseUrl: 'https://www.youtube.com/api/timedtext?l=' + languageCode });
+  const keep = (raw, langs, d) => pickTracks(raw, langs, d).map((t) => t.languageCode + (t.kind ? ':' + t.kind : ''));
+  assert.deepEqual(keep([T('ar', 'asr'), T('en', 'asr'), T('en-GB')], ['en']), ['en-GB'], 'a written track beats the automatic one');
+  assert.deepEqual(keep([T('en-GB'), T('en'), T('ml')], ['en', 'ml']), ['en', 'ml']);
+  assert.deepEqual(keep([T('hi', 'asr'), T('fr')], ['en'], 0), ['hi:asr'], 'another language: what the video starts with');
+  assert.deepEqual(keep([], ['en']), []);
+  assert.deepEqual(JSON.parse(slimJson3({ events: [{ tStartMs: 1, wWinId: 1 }, { tStartMs: 5, dDurationMs: 9, segs: [{ utf8: 'hi', acAsrConf: 1, tOffsetMs: 2 }] }, { segs: [{ utf8: '\n' }] }] })),
+    { events: [{ tStartMs: 5, dDurationMs: 9, segs: [{ utf8: 'hi', tOffsetMs: 2 }] }] });
+  assert.equal(slimJson3({ events: [] }), '');
+
+  const { onRequestGet: syncGet, onRequestPost: syncPost } = await import('../functions/api/captions-sync.js');
+  const { onRequestGet: subs } = await import('../functions/api/subs.js');
+  const { onRequestGet: captions } = await import('../functions/api/captions.js');
+  const kv = new Map(), meta = new Map();
+  const cenv = { YT: {
+    get: async (k, type) => (kv.has(k) ? (type === 'json' ? JSON.parse(kv.get(k)) : kv.get(k)) : null),
+    put: async (k, v, o) => { kv.set(k, v); meta.set(k, o?.metadata); }, delete: async (k) => { kv.delete(k); meta.delete(k); },
+    list: async ({ prefix, cursor }) => {                    // two keys a page, as KV pages its lists
+      const all = [...kv.keys()].filter((k) => k.startsWith(prefix)).sort(), i = Number(cursor || 0);
+      return { keys: all.slice(i, i + 2).map((name) => ({ name, metadata: meta.get(name) })), list_complete: i + 2 >= all.length, cursor: String(i + 2) };
+    } } };
+  const ids = ['capvideo001', 'capvideo002', 'capvideo003', 'capvideo004'];
+  kv.set('videos', JSON.stringify(ids.slice(0, 3).map((id) => ({ id }))));
+  kv.set('playlists', JSON.stringify([{ videos: [{ id: ids[3] }, { id: ids[0] }] }]));
+  const sync = async () => (await syncGet({ env: cenv })).json();
+  const save = (body) => syncPost({ request: new Request('https://x/api/captions-sync', { method: 'POST', body: JSON.stringify(body) }), env: cenv });
+  assert.deepEqual((await sync()).todo.map((t) => t.id), ids);
+  const track = { lang: 'en', label: 'English', auto: false, text: '{"events":[1]}' };
+  for (const id of ids.slice(0, 2)) assert.equal((await save({ id, tries: 0, tracks: [track] })).status, 200);
+  assert.equal((await save({ id: ids[2], tries: 0, tracks: [] })).status, 200);
+  let q = await sync();
+  assert.deepEqual([q.todo.map((t) => t.id), q.saved, q.none, q.total], [[ids[3]], 2, 1, 4]);
+  for (const bad of [null, { id: 'notinlib001', tracks: [] }, { id: ids[3] }, { id: ids[3], tracks: [{ lang: 'en' }] }, { id: ids[3], tracks: [{ ...track, lang: '../x' }] }]) assert.ok((await save(bad)).status >= 400);
+  meta.set('caps:' + ids[2], { n: 0, at: Date.now() - 4 * 86400000, tries: 1 });
+  assert.deepEqual((await sync()).todo.find((t) => t.id === ids[2]), { id: ids[2], tries: 1 }, 'looked at again later');
+  meta.set('caps:' + ids[2], { n: 0, at: Date.now() - 4 * 86400000, tries: 3 });
+  assert.ok(!(await sync()).todo.some((t) => t.id === ids[2]), 'but not for ever');
+
+  const old = globalThis.fetch;
+  const list = async () => (await subs({ request: new Request('https://x/api/subs?id=' + ids[0]), env: cenv })).json();
+  globalThis.fetch = async () => new Response(JSON.stringify({ playabilityStatus: { status: 'LOGIN_REQUIRED' } }));
+  assert.deepEqual((await list()).tracks, [{ lang: 'en', label: 'English', auto: false, saved: 0 }], 'refused: the saved ones');
+  globalThis.fetch = async () => new Response(JSON.stringify({ playabilityStatus: { status: 'OK' }, streamingData: {}, captions: { playerCaptionsTracklistRenderer: { captionTracks: [T('en'), T('fr')] } } }));
+  assert.deepEqual((await list()).tracks.map((t) => [t.lang, t.saved]), [['en', 0], ['fr', undefined]], 'answered: every language, the saved one marked');
+  globalThis.fetch = old;
+  const text = (s) => captions({ request: new Request(`https://x/api/captions?id=${ids[0]}&saved=${s}`), env: cenv });
+  assert.equal(await (await text(0)).text(), track.text);
+  assert.equal((await text(1)).status, 404);
+  assert.equal((await text('x')).status, 400);
+
+  kv.set('videos', JSON.stringify([{ id: ids[1] }])); kv.set('playlists', '[]');
+  assert.deepEqual((await sync()).gone, [ids[0], ids[2]]);
+  await save({ drop: [ids[0], ids[1], ids[2]] });
+  assert.ok(!kv.has('caps:' + ids[0]) && !kv.has('capt:' + ids[0] + ':0') && kv.has('capt:' + ids[1] + ':0'), 'only what left the library is dropped');
+}
+
 // Worker router: static files go to ASSETS, /api/* goes through the auth middleware to functions/api/<name>.js
 {
   const wenv = { ...env, API_TOKEN: 'secret', ASSETS: { fetch: async (req) => new Response('asset ' + new URL(req.url).pathname) } };

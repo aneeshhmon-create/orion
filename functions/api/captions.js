@@ -1,14 +1,26 @@
-import { json } from '../../lib/util.js';
+import { ID_RE, json } from '../../lib/util.js';
+import { textKey } from '../../lib/captions.js';
 
 /**
  * GET /api/captions?url=ENCODED_YT_CAPTION_URL
  *
- * Proxies YouTube caption (VTT) files through our server so the browser
+ * GET /api/captions?id=VIDEO_ID&saved=N    the text of saved track N (see lib/captions.js)
+ *
+ * The first proxies YouTube caption (VTT) files through our server so the browser
  * never makes a request to google/youtube servers for caption data.
  * Also adds CORS headers so Video.js text tracks load cleanly.
  */
-export async function onRequestGet({ request }) {
+export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
+  const saved = url.searchParams.get('saved');
+  if (saved !== null) {
+    const id = url.searchParams.get('id') || '';
+    if (!ID_RE.test(id) || !/^\d$/.test(saved)) return json({ error: 'Bad id.' }, 400);
+    const text = await env.YT.get(textKey(id, saved));
+    if (!text) return json({ error: 'Not saved.' }, 404);
+    return new Response(text, { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  }
+
   const target = url.searchParams.get('url');
 
   if (!target) return json({ error: 'Missing url param.' }, 400);
