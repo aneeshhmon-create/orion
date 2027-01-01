@@ -413,8 +413,8 @@ function renderLibrary() {
 }
 
 // The colours: a button that opens a menu (background or accent), and each opens the same colour wheel for its own colour.
-// Dragging shows the colour at once; letting go keeps it. theme.js does the painting. A typed background code gives only its
-// hue and strength, as the page always stays dark; an accent code is used as it is, unless it is very dark or very light.
+// Dragging shows the colour at once; letting go keeps it. theme.js does the painting. The background also has a brightness
+// slider, down to pitch black.
 function colorPicker() {
   const KINDS = [['Background color', Theme.background], ['Accent color', Theme.accent]];
   let store = null;                                          // the one whose wheel is open
@@ -428,26 +428,30 @@ function colorPicker() {
   const wheel = h('div', { class: 'bg-wheel', role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '359' }, knob);
   const hex = h('input', { type: 'text', class: 'bg-hex', 'aria-label': 'Hex code', placeholder: '#rrggbb', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off' });
   const reset = h('button', { type: 'button', class: 'bg-reset' }, 'Reset to violet');
-  const panel = h('div', { class: 'bg-panel', hidden: true }, back, wheel, hex, reset);
+  const bright = h('input', { type: 'range', class: 'bg-bright', min: '0', max: '100', 'aria-label': 'Brightness' });
+  const panel = h('div', { class: 'bg-panel', hidden: true }, back, wheel, bright, hex, reset);
   const pop = h('div', { class: 'bg-pop', hidden: true, role: 'dialog', 'aria-label': 'Colors' }, menu, panel);
   const box = h('div', { class: 'bgpick' }, btn, pop);
 
-  const codeOf = (c) => c.hex || Theme.wheelHex(c);
   const paint = (typing) => {
     const c = store.get(), { h: hue, k } = c, a = hue * Math.PI / 180;
     knob.style.left = 50 + 50 * k * Math.sin(a) + '%';
     knob.style.top = 50 - 50 * k * Math.cos(a) + '%';
     wheel.setAttribute('aria-valuenow', String(Math.round(hue)));
     wheel.setAttribute('aria-valuetext', `Hue ${Math.round(hue)}, strength ${Math.round(k * 100)}%`);
-    if (!typing) { hex.value = codeOf(c); hex.removeAttribute('aria-invalid'); }
+    bright.hidden = c.b == null;
+    if (c.b != null) { bright.value = Math.round(c.b * 100); bright.style.setProperty('--to', Theme.wheelHex(c)); }
+    if (!typing) { hex.value = store.code(c); hex.removeAttribute('aria-invalid'); }
     reset.disabled = !store.custom();
     paintThemeColor();
   };
   const pick = (c) => { store.show(c); paint(); };
+  // on a page that is (almost) black no hue would show, so picking one on the wheel brings the light back
+  const pickHue = (c) => { const { b } = store.get(); pick(b == null ? c : { ...c, b: b < .1 ? 1 : b }); };
   const pickAt = (e) => {
     const r = wheel.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
-    pick({ h: (Math.round(Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360, k: Math.min(1, Math.round(Math.hypot(x, y) * 100) / 100) });
+    pickHue({ h: (Math.round(Math.atan2(x, -y) * 180 / Math.PI) + 360) % 360, k: Math.min(1, Math.round(Math.hypot(x, y) * 100) / 100) });
   };
   let dragging = false;
   wheel.addEventListener('pointerdown', (e) => { if (e.button) return; dragging = true; wheel.setPointerCapture(e.pointerId); pickAt(e); });
@@ -458,20 +462,22 @@ function colorPicker() {
     if (!step) return;
     e.preventDefault();
     const c = store.get();
-    pick({ h: (c.h + step[0] + 360) % 360, k: Math.min(1, Math.max(0, Math.round((c.k + step[1]) * 100) / 100)) });
+    pickHue({ h: (c.h + step[0] + 360) % 360, k: Math.min(1, Math.max(0, Math.round((c.k + step[1]) * 100) / 100)) });
     store.save();
   });
+  bright.addEventListener('input', () => { const { h: hue, k } = store.get(); pick({ h: hue, k, b: bright.value / 100 }); });
+  bright.addEventListener('change', () => store?.save());
   reset.addEventListener('click', () => { pick(null); store.save(); wheel.focus({ preventScroll: true }); });
 
   // six digits show as soon as they are typed; three only on Enter or when leaving the box, as they may be half of six
   hex.addEventListener('input', () => {
     hex.removeAttribute('aria-invalid');
-    const c = hex.value.trim().replace('#', '').length === 6 && Theme.readHex(hex.value);
+    const c = hex.value.trim().replace('#', '').length === 6 && store.read(hex.value);
     if (c) { store.show(c); paint(true); store.save(); }
   });
   const useHex = () => {
-    const c = Theme.readHex(hex.value);
-    if (c && c.hex !== codeOf(store.get())) { pick(c); store.save(); }
+    const c = store.read(hex.value);
+    if (c && c.hex !== store.code(store.get())) { pick(c); store.save(); }
     return !!c;
   };
   hex.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !useHex()) hex.setAttribute('aria-invalid', 'true'); });
@@ -481,7 +487,7 @@ function colorPicker() {
   function leaveWheel() { if (store) { useHex(); store = null; } }
   function openMenu() {
     leaveWheel();
-    KINDS.forEach(([, s], i) => { dots[i].style.background = codeOf(s.get()); });
+    KINDS.forEach(([, s], i) => { dots[i].style.background = s.code(s.get()); });
     menu.hidden = false; panel.hidden = true;
   }
   function openWheel(label, s) {

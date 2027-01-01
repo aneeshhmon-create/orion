@@ -1,7 +1,8 @@
 'use strict';
 // The two colours you can choose on Home's colour wheel, kept on this device: the page background and the accent.
 // Loaded in <head>, before the first paint, so the page never flashes in the default violet.
-// A choice is { h, k, hex }: h = hue (0-359), k = how colourful (0 grey, 1 full), hex = the code, if one was typed.
+// A choice is { h, k, b, hex }: h = hue (0-359), k = how colourful (0 grey, 1 full), b = how bright (background only: 0 is
+// pitch black, 1 the built-in darkness), hex = the code, if one was typed.
 window.Theme = (() => {
   const root = document.documentElement;
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -51,10 +52,23 @@ window.Theme = (() => {
 
   const setVars = (vars) => { for (const [k, v] of Object.entries(vars)) { if (v == null) root.style.removeProperty(k); else root.style.setProperty(k, v); } };
 
-  // ── background ── only hue and colourfulness change: style.css keeps the gradient's shape and darkness, so text stays readable
+  // ── background ── style.css keeps the gradient's shape and never gets lighter than the built-in one, so text stays readable.
+  // Its code is the page's top colour: hsl(h - 5, k * 72%, b * 10%), as in html.tinted. A code that dark is used as it is;
+  // a lighter one gives its hue and strength, at full brightness.
+  function pageHex({ h, k, b }) {
+    const l = .1 * b, a = k * .72 * l, at = (n) => { const t = (n + (h + 355) / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(t - 3, 9 - t, 1)))).toString(16).padStart(2, '0'); };
+    return '#' + at(0) + at(8) + at(4);
+  }
+  function readPage(text) {
+    const c = readHex(text);
+    if (!c) return null;
+    const rgb = channels(c.hex), sum = Math.max(...rgb) + Math.min(...rgb), l = sum / 510;
+    if (l > .1) return { ...c, b: 1 };
+    return { h: (c.h + 5) % 360, k: sum ? clamp((Math.max(...rgb) - Math.min(...rgb)) / sum / .72, 0, 1) : 0, b: l / .1, hex: c.hex };
+  }
   function paintBackground(c) {
     root.classList.toggle('tinted', !!c);
-    setVars({ '--tint-h': c && c.h, '--tint-k': c && c.k });
+    setVars({ '--tint-h': c && c.h, '--tint-k': c && c.k, '--tint-b': c && c.b });
   }
 
   // ── accent ── style.css draws every shade relative to --accent; this moves them all together.
@@ -91,11 +105,15 @@ window.Theme = (() => {
 
   const valid = (c) => !!c && Number.isFinite(c.h) && Number.isFinite(c.k) && c.h >= 0 && c.h < 360 && c.k >= 0 && c.k <= 1;
   // show() paints at once; save() keeps the colour (and paints what is too slow to redo on every step of a drag)
-  function choice(key, fallback, paint, settle = () => {}) {
+  function choice(key, fallback, { paint, settle = () => {}, read, code }) {
     let cur = null;                                         // null = the built-in violet
     const show = (c) => {
       cur = valid(c) ? { h: c.h, k: c.k } : null;
       if (cur && /^#[0-9a-f]{6}$/.test(c.hex)) cur.hex = c.hex;
+      if (cur && fallback.b != null) {
+        if (c.b >= 0 && c.b <= 1) cur.b = c.b;
+        else cur = cur.hex ? read(cur.hex) : { ...cur, b: 1 };       // kept from before brightness could be chosen
+      }
       paint(cur);
     };
     const save = () => {
@@ -103,10 +121,10 @@ window.Theme = (() => {
       try { if (cur) localStorage.setItem(key, JSON.stringify(cur)); else localStorage.removeItem(key); } catch { /* ignore */ }
     };
     try { const kept = JSON.parse(localStorage.getItem(key)); if (kept) { show(kept); settle(cur); } } catch { /* keep the default */ }
-    return { show, save, get: () => cur || fallback, custom: () => !!cur };
+    return { show, save, get: () => cur || fallback, custom: () => !!cur, read, code: (c) => c.hex || code(c) };
   }
   // the fallbacks are where the built-in violets sit on the wheel
-  const background = choice('yt_backdrop', { h: 252, k: .5 }, paintBackground);
-  const accent = choice('yt_accent', { h: 254, k: .4, hex: '#8573c0' }, paintAccent, paintIcons);
-  return { background, accent, wheelHex, readHex };
+  const background = choice('yt_backdrop', { h: 252, k: .5, b: 1, hex: '#121022' }, { paint: paintBackground, read: readPage, code: pageHex });
+  const accent = choice('yt_accent', { h: 254, k: .4, hex: '#8573c0' }, { paint: paintAccent, settle: paintIcons, read: readHex, code: wheelHex });
+  return { background, accent, wheelHex };
 })();

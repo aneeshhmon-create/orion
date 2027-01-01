@@ -575,19 +575,19 @@ body::before {
 :root { --sky-1: rgba(112,84,176,.20); --sky-2: rgba(128,82,140,.13); --sky-3: #121022; --sky-4: #0a0913; --sky-5: #050409; --tabs-bg: rgba(18,15,31,.94);
   /* floating panels, the music bar (wide, phone) and the glow under cards */
   --panel: #1b1930; --panel-bar: rgba(12,12,30,.86); --panel-bar-m: rgba(24,20,48,.94); --deep: #201642; }
-/* a colour picked on the wheel (theme.js): the same gradient at the same darkness, with its hues turned together */
+/* a colour picked on the wheel (theme.js): the same gradient with its hues turned together, and darker down to pitch black */
 html.tinted {
-  --bg: hsl(calc(var(--tint-h) - 8) calc(var(--tint-k) * 62%) 9.6%);
-  --sky-1: hsl(calc(var(--tint-h) + 6) calc(var(--tint-k) * 74%) 51% / .20);
-  --sky-2: hsl(calc(var(--tint-h) + 36) calc(var(--tint-k) * 52%) 44% / .13);
-  --sky-3: hsl(calc(var(--tint-h) - 5) calc(var(--tint-k) * 72%) 10%);
-  --sky-4: hsl(calc(var(--tint-h) - 6) calc(var(--tint-k) * 72%) 5.5%);
-  --sky-5: hsl(var(--tint-h) calc(var(--tint-k) * 76%) 2.5%);
-  --tabs-bg: hsl(var(--tint-h) calc(var(--tint-k) * 70%) 9% / .94);
-  --panel: hsl(calc(var(--tint-h) - 7) calc(var(--tint-k) * 64%) 14%);
-  --panel-bar: hsl(calc(var(--tint-h) - 12) calc(var(--tint-k) * 70%) 8% / .86);
-  --panel-bar-m: hsl(calc(var(--tint-h) - 3) calc(var(--tint-k) * 70%) 13% / .94);
-  --deep: hsl(calc(var(--tint-h) + 2) calc(var(--tint-k) * 90%) 17%);
+  --bg: hsl(calc(var(--tint-h) - 8) calc(var(--tint-k) * 62%) calc(var(--tint-b) * 9.6%));
+  --sky-1: hsl(calc(var(--tint-h) + 6) calc(var(--tint-k) * 74%) 51% / calc(var(--tint-b) * .20));
+  --sky-2: hsl(calc(var(--tint-h) + 36) calc(var(--tint-k) * 52%) 44% / calc(var(--tint-b) * .13));
+  --sky-3: hsl(calc(var(--tint-h) - 5) calc(var(--tint-k) * 72%) calc(var(--tint-b) * 10%));
+  --sky-4: hsl(calc(var(--tint-h) - 6) calc(var(--tint-k) * 72%) calc(var(--tint-b) * 5.5%));
+  --sky-5: hsl(var(--tint-h) calc(var(--tint-k) * 76%) calc(var(--tint-b) * 2.5%));
+  --tabs-bg: hsl(var(--tint-h) calc(var(--tint-k) * 70%) calc(var(--tint-b) * 9%) / .94);
+  --panel: hsl(calc(var(--tint-h) - 7) calc(var(--tint-k) * 64%) calc(6% + var(--tint-b) * 8%));      /* never quite black, so it stands off the page */
+  --panel-bar: hsl(calc(var(--tint-h) - 12) calc(var(--tint-k) * 70%) calc(var(--tint-b) * 8%) / .86);
+  --panel-bar-m: hsl(calc(var(--tint-h) - 3) calc(var(--tint-k) * 70%) calc(5% + var(--tint-b) * 8%) / .94);
+  --deep: hsl(calc(var(--tint-h) + 2) calc(var(--tint-k) * 90%) calc(var(--tint-b) * 17%));
 }
 body { background: transparent; }
 .rail, .pl-side, .yt-settings, .item.lead {
@@ -1122,6 +1122,12 @@ input:focus { background: color-mix(in srgb, var(--acc-72) 10%, transparent); bo
   position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; pointer-events: none;
   border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5);
 }
+input.bg-bright {
+  -webkit-appearance: none; appearance: none; width: 184px; height: 12px; margin: 4px 0; padding: 0; border-radius: 99px; cursor: pointer; touch-action: none;
+  background: linear-gradient(90deg, #000, var(--to, #bfbfbf)); border: 1px solid rgba(255,255,255,.22);
+}
+input.bg-bright::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5); }
+input.bg-bright::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.5); }
 input.bg-hex { width: 132px; padding: 11px 14px; font-size: 16px; text-align: center; font-variant-numeric: tabular-nums; }   /* 16px: iOS zooms in on smaller */
 input.bg-hex[aria-invalid="true"] { border-color: #ff9db0; }
 .bg-menu { display: grid; gap: 2px; }
