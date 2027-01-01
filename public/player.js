@@ -309,7 +309,10 @@ window.GlassPlayer = (function () {
         const s = sub();
         rows.push(mrow('Subtitles', '', null, { head: true }));
         if (!s || s.state === 'loading') rows.push(mrow('Loading…', '', null, { dim: true }));
-        else if (s.state === 'none') rows.push(mrow('Not available for this video', '', null, { dim: true }));
+        else if (s.state === 'failed') {
+          rows.push(mrow("Couldn't load subtitles", '', null, { dim: true }));
+          rows.push(mrow('Try again', '', () => s.load()));
+        } else if (s.state === 'none') rows.push(mrow('Not available for this video', '', null, { dim: true }));
         else {
           rows.push(mrow('Off', '', () => { s.choose(null); closeMenu(); }, { on: !s.active && !s.loading }));
           s.tracks.forEach((t) => rows.push(mrow(t.label, s.loading === t ? '…' : '', () => { s.choose(t); closeMenu(); }, { on: s.active === t })));

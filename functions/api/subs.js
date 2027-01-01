@@ -1,7 +1,8 @@
 import { ID_RE, json } from '../../lib/util.js';
 import { fetchPlayer } from './stream.js';
 
-// GET /api/subs?id=VIDEO_ID  ->  { tracks: [{ lang, label, auto, base }], board }
+// GET /api/subs?id=VIDEO_ID  ->  { tracks: [{ lang, label, auto, base }], board, failed }
+// `failed`: YouTube gave no answer for this video, so an empty list does not mean it has no subtitles.
 // `board` describes YouTube's seek-preview storyboard (sprite sheets of tiny frames), or null:
 //   { urls: [sheet jpg urls], w, h, cols, rows, count, interval }   (interval in seconds, 0 = unknown)
 // The list of subtitle tracks YouTube has for a video. `base` is a signed timedtext URL; the page
@@ -46,5 +47,5 @@ export async function onRequestGet({ request }) {
     .sort((a, b) => Number(a.auto) - Number(b.auto));
 
   const board = parseBoard(data?.storyboards?.playerStoryboardSpecRenderer?.spec);
-  return json({ tracks, board });
+  return json({ tracks, board, failed: !data });
 }

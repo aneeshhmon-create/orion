@@ -40,7 +40,7 @@ export async function onRequestGet({ request }) {
       status: res.status,
       headers: {
         'Content-Type': res.headers.get('content-type') || 'text/vtt; charset=utf-8',  // vtt, or json3 for /api/subs
-        'Cache-Control': 'public, max-age=3600',
+        'Cache-Control': res.ok && body ? 'public, max-age=3600' : 'no-store',   // a failed answer must not be kept: the page tries again
         'Access-Control-Allow-Origin': '*',
       },
     });

@@ -938,12 +938,25 @@ const SUB_FMT = {
 };
 const SUB_FMT_DEFAULT = { size: 1, color: 0, style: 0, custom: '#ff7ac6' };
 
+// Runs `job` up to three times with a short wait in between: YouTube now and then fails to answer once.
+// `live()` says whether anyone still wants the result.
+async function withRetry(job, live) {
+  for (const wait of [1500, 4000, 0]) {
+    try { return await job(); } catch (e) {
+      if (!wait || e.message === 'unauthorized' || !live()) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+      if (!live()) throw e;
+    }
+  }
+}
+
 function attachSubtitles(pl, id) {
   const box = h('div', { class: 'yt-subs' });
   pl.el().appendChild(box);
   const sub = { state: 'loading', tracks: [], active: null, loading: null, error: '', cues: [], seq: 0, onchange: null };
   pl.ytSubs = sub;
   const changed = () => { if (sub.onchange) sub.onchange(); };
+  const gone = () => !!(pl.isDisposed && pl.isDisposed());
 
   // size / color / style of the overlay
   sub.fmt = { ...SUB_FMT_DEFAULT };
@@ -987,9 +1000,12 @@ function attachSubtitles(pl, id) {
     try {
       const u = new URL(track.base);
       u.searchParams.set('fmt', 'json3');
-      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())), track.auto);
+      const cues = await withRetry(async () => {
+        const c = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())), track.auto);
+        if (!c.length) throw new Error('empty');
+        return c;
+      }, () => my === sub.seq && !gone());
       if (my !== sub.seq) return;
-      if (!cues.length) throw new Error('empty');
       sub.cues = cues; sub.active = track;
       try { localStorage.setItem(SUBS_PREF, track.lang + (track.auto ? ':auto' : '')); } catch { /* ignore */ }
     } catch (e) {
@@ -1046,10 +1062,23 @@ function attachSubtitles(pl, id) {
   const iv = setInterval(tick, 60);
   pl.on('dispose', () => clearInterval(iv));
 
-  api('/subs?id=' + id).then((d) => {
-    if (pl.isDisposed && pl.isDisposed()) return;
-    try { if (pl.np) pl.np.setBoard(d && d.board); else attachSeekPreview(pl, d && d.board); } catch { /* preview is optional */ }
-    sub.tracks = (d && d.tracks) || [];
+  // state: 'loading' | 'ready' | 'none' (the video has no subtitles) | 'failed' (no answer; sub.load() tries again)
+  sub.load = async () => {
+    sub.state = 'loading'; changed();
+    let d;
+    try {
+      d = await withRetry(async () => {
+        const r = await api('/subs?id=' + id);
+        if (r.failed) throw new Error('no answer');
+        return r;
+      }, () => !gone());
+    } catch {
+      if (!gone()) { sub.state = 'failed'; changed(); }
+      return;
+    }
+    if (gone()) return;
+    try { if (pl.np) pl.np.setBoard(d.board); else attachSeekPreview(pl, d.board); } catch { /* preview is optional */ }
+    sub.tracks = d.tracks || [];
     sub.state = sub.tracks.length ? 'ready' : 'none';
     changed();
     // switch on the language picked last time, if this video has it (manual track first)
@@ -1059,7 +1088,8 @@ function attachSubtitles(pl, id) {
       const pick = sub.tracks.find((t) => t.lang === lang && t.auto === !!auto) || sub.tracks.find((t) => t.lang === lang);
       if (pick) sub.choose(pick);
     }
-  }).catch(() => { sub.state = 'none'; changed(); });
+  };
+  sub.load();
 }
 
 // ---------- settings (gear) menu: playback speed + subtitles ----------
@@ -1164,8 +1194,8 @@ function registerSettingsButton() {
         rows.push(this.row('Playback speed', rate === 1 ? 'Normal' : rate + 'x', () => { this.view = 'speed'; this.render(); }, { chev: true }));
         const sub = pl.ytSubs;
         if (sub) {
-          const val = sub.loading ? '…' : sub.active ? sub.active.label.replace(/\s*\(auto-generated\)/i, ' (auto)') : sub.state === 'none' ? 'Unavailable' : sub.state === 'loading' ? '…' : 'Off';
-          rows.push(this.row('Subtitles', val, () => { if (sub.state === 'ready') { this.view = 'subs'; this.render(); } }, { chev: sub.state === 'ready' }));
+          const val = sub.loading ? '…' : sub.active ? sub.active.label.replace(/\s*\(auto-generated\)/i, ' (auto)') : sub.state === 'none' ? 'Unavailable' : sub.state === 'failed' ? 'Try again' : sub.state === 'loading' ? '…' : 'Off';
+          rows.push(this.row('Subtitles', val, () => { if (sub.state === 'ready') { this.view = 'subs'; this.render(); } else if (sub.state === 'failed') sub.load(); }, { chev: sub.state === 'ready' }));
         }
       }
       this.panel.classList.toggle('tall', this.view !== 'root'); // sub-lists get more height

@@ -102,6 +102,32 @@ assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'v
   assert.deepEqual(left(), ['groupvideo4']);
 }
 
+// /api/subs tells "YouTube didn't answer" from "no subtitles"; /api/captions never lets a failed answer be cached
+{
+  const { onRequestGet: subs } = await import('../functions/api/subs.js');
+  const { onRequestGet: captions } = await import('../functions/api/captions.js');
+  const old = globalThis.fetch;
+  const list = async (body, status = 200) => {
+    globalThis.fetch = async () => new Response(JSON.stringify(body), { status });
+    return (await subs({ request: new Request('https://x/api/subs?id=captions001') })).json();
+  };
+  const ok = { playabilityStatus: { status: 'OK' }, streamingData: {} };
+  assert.equal((await list({}, 500)).failed, true);
+  assert.equal((await list({ playabilityStatus: { status: 'LOGIN_REQUIRED' } })).failed, true);
+  const none = await list(ok);
+  assert.deepEqual([none.failed, none.tracks], [false, []]);
+  const one = await list({ ...ok, captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ baseUrl: 'https://www.youtube.com/api/timedtext?v=x', languageCode: 'en' }] } } });
+  assert.deepEqual([one.failed, one.tracks.length], [false, 1]);
+  const cache = async (body, status) => {
+    globalThis.fetch = async () => new Response(body, { status });
+    return (await captions({ request: new Request('https://x/api/captions?url=' + encodeURIComponent('https://www.youtube.com/api/timedtext?v=x')) })).headers.get('cache-control');
+  };
+  assert.equal(await cache('{"events":[]}', 200), 'public, max-age=3600');
+  assert.equal(await cache('slow down', 429), 'no-store');
+  assert.equal(await cache('', 200), 'no-store');
+  globalThis.fetch = old;
+}
+
 // Worker router: static files go to ASSETS, /api/* goes through the auth middleware to functions/api/<name>.js
 {
   const wenv = { ...env, API_TOKEN: 'secret', ASSETS: { fetch: async (req) => new Response('asset ' + new URL(req.url).pathname) } };
