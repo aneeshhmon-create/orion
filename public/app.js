@@ -86,7 +86,7 @@ function paintThemeColor() {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', '#121120'));
 }
 
-const S = { videos: [], playlists: [], progress: {}, tag: null, q: '', showDone: false, addsLeft: null };
+const S = { videos: [], playlists: [], progress: {}, tag: null, q: '', showDone: false, addsLeft: null, sel: null /* Home's select mode: a Set of video ids */ };
 
 // ---------- BroadcastChannel — auto-refresh when extension adds a video or playlist ----------
 const _bc = new BroadcastChannel('yt-curator');
@@ -278,6 +278,28 @@ function section(title, count, rows, extra) {
     h('div', { class: 'list' }, rows)];
 }
 
+// Select mode on Home: a card ticks instead of opening. Videos that came with a playlist are not single library
+// entries (only the whole playlist can be removed), so they can't be picked.
+function pickable(el, v, changed) {
+  const own = S.videos.some((x) => x.id === v.id);
+  const paint = () => { el.classList.toggle('picked', S.sel.has(v.id)); el.setAttribute('aria-checked', String(S.sel.has(v.id))); };
+  el.classList.add('pick');
+  el.setAttribute('role', 'checkbox');
+  if (own) el.querySelector('.thumb').append(h('span', { class: 'tick' }, ico('check')));
+  else { el.classList.add('no-pick'); el.setAttribute('aria-disabled', 'true'); el.title = 'Part of a playlist'; }
+  const toggle = (e) => {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); e.stopImmediatePropagation();       // neither the card nor the channel link opens
+    if (!own || !S.sel) return;
+    if (!S.sel.delete(v.id)) S.sel.add(v.id);
+    paint(); changed();
+  };
+  el.addEventListener('click', toggle, true);
+  el.addEventListener('keydown', toggle, true);
+  paint();
+  return el;
+}
+
 function renderLibrary() {
   stopPlayer();
   document.title = 'Orion';
@@ -308,35 +330,82 @@ function renderLibrary() {
           onclick: () => { S.tag = S.tag === t ? null : t; renderLibrary(); } }, '#' + t)))
     : null;
 
+  // select mode: pick several videos, then remove them in one go from the bar at the bottom
+  let shown = [];                                            // ids on the page that can be picked
+  const allShown = () => shown.length > 0 && shown.every((id) => S.sel.has(id));
+  const pickN = h('span', { class: 'pick-n', role: 'status' });
+  const pickAll = h('button', { type: 'button', onclick: () => {
+    const clear = allShown();
+    for (const id of shown) { if (clear) S.sel.delete(id); else S.sel.add(id); }
+    draw();
+  } });
+  const pickDel = h('button', { type: 'button', class: 'primary', onclick: removePicked }, ico('trash'), 'Remove');
+  const pickBar = h('div', { class: 'pickbar' }, pickN, pickAll,
+    h('button', { type: 'button', onclick: () => { S.sel = null; draw(); } }, 'Cancel'), pickDel);
+  const select = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Select videos', title: 'Select videos',
+    onclick: () => { S.sel = S.sel ? null : new Set(); draw(); } }, ico('check-circle'));
+  function paintPick() {
+    select.setAttribute('aria-pressed', String(!!S.sel));
+    pickBar.hidden = !S.sel;
+    if (!S.sel) return;
+    pickN.textContent = S.sel.size ? `${S.sel.size} selected` : 'Select videos';
+    pickAll.textContent = allShown() ? 'Clear all' : 'Select all';
+    pickAll.disabled = !shown.length;
+    pickDel.disabled = !S.sel.size;
+  }
+  async function removePicked() {
+    const gone = S.videos.filter((v) => S.sel.has(v.id)), ids = gone.map((v) => v.id);
+    if (!ids.length) return;
+    const names = gone.slice(0, 5).map((v) => '• ' + v.title).join('\n') + (gone.length > 5 ? `\n…and ${gone.length - 5} more` : '');
+    if (!confirm(`Remove ${plural(ids.length, 'video')} from your library?\n\n${names}`)) return;
+    pickDel.disabled = true; pickN.textContent = 'Removing…';
+    try { await api('/remove', { method: 'POST', body: JSON.stringify({ ids }) }); }
+    catch (e) {
+      if (e.message !== 'unauthorized') { paintPick(); pickN.textContent = 'Could not remove: ' + e.message; }
+      return;
+    }
+    S.videos = S.videos.filter((v) => !ids.includes(v.id));
+    for (const id of ids) delete S.progress[id];
+    saveBackup();
+    S.sel = null;
+    if (S.tag && ![...S.videos, ...S.playlists].some((v) => (v.tags || []).includes(S.tag))) S.tag = null;
+    if (!body.isConnected) return;                           // moved to another page meanwhile
+    if (S.videos.length || S.playlists.length) renderLibrary(); else route();
+  }
+
   const body = h('div', { class: 'sections' });
+  const card = (v, opts) => (S.sel ? pickable(item(v, opts), v, paintPick) : item(v, opts));
   function draw() {
+    if (S.sel) for (const id of S.sel) if (!S.videos.some((v) => v.id === id)) S.sel.delete(id);
     const cont = inProgressList().filter(matches).slice(0, 4);
     const contIds = new Set(cont.map((v) => v.id));
     const next = S.videos.filter((v) => statusOf(v) === 'new' && matches(v));
     const done = S.videos.filter((v) => statusOf(v) === 'done' && matches(v));
     const out = [];
-    if (cont.length) out.push(...section('Continue', cont.length, cont.map((v, i) => item(v, { lead: i === 0 }))));
-    if (next.length) out.push(...section('Up next', next.length, next.map((v) => item(v))));
+    if (cont.length) out.push(...section('Continue', cont.length, cont.map((v, i) => card(v, { lead: i === 0 }))));
+    if (next.length) out.push(...section('Up next', next.length, next.map((v) => card(v))));
     if (done.length) {
-      out.push(...section('Watched', done.length, S.showDone ? done.map((v) => item(v)) : [],
+      out.push(...section('Watched', done.length, S.showDone ? done.map((v) => card(v)) : [],
         h('button', { type: 'button', onclick: () => { S.showDone = !S.showDone; draw(); } }, S.showDone ? 'Hide' : 'Show')));
     }
     if (!out.length) out.push(h('div', { class: 'empty' }, S.q || S.tag ? 'Nothing matches.' : 'Nothing queued.'));
     else out.push(endMark(next.length || cont.length ? '' : ''));
     body.replaceChildren(...out);
+    shown = [...cont, ...next, ...(S.showDone ? done : [])].map((v) => v.id).filter((id) => S.videos.some((v) => v.id === id));
+    paintPick();
   }
 
   // refresh: a real page reload, like Ctrl+R (the address keeps you on the same page)
   const refresh = h('button', { type: 'button', class: 'lib-refresh', 'aria-label': 'Refresh', title: 'Refresh' },
     svgIcon('', '', '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'));
   refresh.addEventListener('click', () => { refresh.classList.add('spin'); location.reload(); });
-  // lens + refresh sit in the top bar next to the lock on phones, and at the top of the page on wide screens
-  const tools = h('div', { class: 'lib-tools' }, refresh, fwrap);
+  // select, refresh and lens sit in the top bar next to the lock on phones, and at the top of the page on wide screens
+  const tools = h('div', { class: 'lib-tools' }, select, refresh, fwrap);
   const head = h('div', { class: 'page-head' });
   libTools = { tools, head };
   placeLibTools();
 
-  $app.replaceChildren(head, ...(tagRow ? [tagRow] : []), body);
+  $app.replaceChildren(head, ...(tagRow ? [tagRow] : []), body, pickBar);
   draw();
 }
 
@@ -1709,7 +1778,7 @@ async function renderSearch(q) {
   page._sync();
   if (!q) { box.replaceChildren(); page._input.focus(); return; }
 
-  const cached = S.lastSearch && S.lastSearch.q === q ? S.lastSearch.results : null;
+  const kept = S.lastSearch && S.lastSearch.q === q ? S.lastSearch : null;   // { q, p, results, y }; no results yet = still searching
   // Vertical (Shorts-style) videos are hidden by default. A quiet link under the results reveals them
   // below a divider. The choice is remembered in this browser.
   const readShow = () => { try { return localStorage.getItem('showShorts') === '1'; } catch { return false; } };
@@ -1741,20 +1810,23 @@ async function renderSearch(q) {
     box.replaceChildren(h('div', { class: 'search-results-enter search-results-view' }, ...parts));
   };
 
-  if (cached) {
-    renderResults(cached);
+  if (kept && kept.results) {
+    renderResults(kept.results);
+    window.scrollTo(0, kept.y);
     return;
   }
 
+  // the request outlives the page: switch tabs while it runs and the results are here when you come back
+  const search = kept || (S.lastSearch = { q, results: null, y: 0, p: api('/search?q=' + encodeURIComponent(q)) });
   const loader = h('div', { class: 'mu-loading', role: 'status' }, h('div', { class: 'spinner' }), 'Searching…');   // under the search box, as in Music
   box.replaceChildren(loader);
 
   try {
-    const r = await api('/search?q=' + encodeURIComponent(q));
+    search.results = (await search.p).results || [];
     if (!loader.isConnected) return; // navigated away meanwhile
-    S.lastSearch = { q, results: r.results };
-    renderResults(r.results || []);
+    renderResults(search.results);
   } catch (e) {
+    if (S.lastSearch === search) S.lastSearch = null;   // a failed search is not kept
     if (e.message === 'unauthorized' || !loader.isConnected) return;
     renderResults([], e.message);
   }
@@ -1872,7 +1944,15 @@ function markTab() {
   });
 }
 
+let shownHash = '';
 function route() {
+  // The Search and Music tabs bring back your last search, scrolled to where you were. Inside Music, "Your music" still
+  // opens your songs: only coming from another tab returns to the search.
+  const songs = window.Music ? Music.lastSearch : null, at = (base, k) => base + encodeURIComponent(k.q);
+  for (const [base, k] of [['#/search/', S.lastSearch], ['#/music/search/', songs]]) if (k && shownHash === at(base, k)) k.y = window.scrollY;
+  if (location.hash === '#/search' && S.lastSearch) history.replaceState(null, '', at('#/search/', S.lastSearch));
+  if (location.hash === '#/music' && songs && !shownHash.startsWith('#/music')) history.replaceState(null, '', at('#/music/search/', songs));
+  shownHash = location.hash;
   // while watching, the side rail goes away so nothing else is a click away
   document.documentElement.classList.toggle('theatre', /^#\/watch\//.test(location.hash) && !!localStorage.getItem(TOKEN_KEY));
   // Remember the last page that is not a video, so Back on the watch page returns there however many
@@ -1880,6 +1960,7 @@ function route() {
   if (!/^#\/watch\//.test(location.hash)) { try { sessionStorage.setItem(FROM_KEY, location.hash || '#/'); } catch { /* ignore */ } }
   paintThemeColor();
   markTab();
+  if (location.hash && location.hash !== '#/') S.sel = null;      // leaving Home ends select mode
   libTools = null; document.getElementById('railtools')?.replaceChildren();
   document.documentElement.classList.remove('locked');
   window.scrollTo(0, 0);

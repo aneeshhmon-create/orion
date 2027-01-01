@@ -1014,7 +1014,33 @@ input:focus { background: rgba(165,150,235,.1); border-color: #a08fd8; box-shado
 .lib-refresh:hover { color: var(--ink); }
 .lib-refresh svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .lib-refresh.spin svg { animation: spin .8s linear infinite; }
+.lib-refresh[aria-pressed="true"] { color: #fff; background: var(--accent); border-color: transparent; }
 .rail-tools { display: none; }
+
+/* Home select mode: a tick on each card, and a bar that stays above the phone tabs and the music bar */
+.item.pick { -webkit-user-select: none; user-select: none; }
+.item.pick > button { visibility: hidden; }
+.item.no-pick { opacity: .35; cursor: default; }
+.item.picked { opacity: 1; }
+.list .item.picked, .list .item.picked:hover { border-color: var(--accent-hot); box-shadow: 0 0 0 1px var(--accent-hot); }
+.tick {
+  position: absolute; top: 10px; left: 10px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  color: transparent; background: rgba(10,10,24,.6); border: 2px solid rgba(255,255,255,.85);
+}
+.tick .ico { width: 17px; height: 17px; stroke-width: 3; }
+.picked .tick { color: #fff; background: var(--accent); }
+.pickbar {
+  position: sticky; bottom: calc(var(--tabs-h, 0px) + 14px); z-index: 19; width: fit-content; max-width: 100%; margin: 24px auto 0;
+  display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 20px; border-radius: 26px;
+  background: #1b1930; border: 1px solid rgba(165,150,235,.3); box-shadow: 0 14px 40px rgba(0,0,0,.5);
+}
+html.has-music .pickbar { bottom: calc(var(--tabs-h, 0px) + var(--mbar-h, 90px) + 14px); }
+.pickbar[hidden] { display: none; }
+.pick-n { margin-right: 10px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .pickbar { flex-wrap: wrap; justify-content: center; padding: 12px; }
+  .pick-n { flex: 1 0 100%; margin: 0 0 2px; text-align: center; }
+}
 .page-head:empty { display: none; }
 @media (max-width: 860px) {
   .rail-tools { display: flex; flex: 1; justify-content: flex-end; min-width: 0; }

@@ -83,6 +83,25 @@ assert.equal(first.searchParams.get('type'), 'video');
 assert.equal(r.results.find((v) => v.id === 'longvideo01').in_library, true);
 assert.equal(r.results.find((v) => v.id === 'inlibrary01').in_library, false, 'video queue does not count as saved music');
 
+// /api/remove: one video or several, with their saved positions, and nothing else
+{
+  const { onRequestPost: remove } = await import('../functions/api/remove.js');
+  const ids = ['groupvideo1', 'groupvideo2', 'groupvideo3', 'groupvideo4'];
+  const kv = new Map([['videos', JSON.stringify(ids.map((id) => ({ id })))], ['progress', JSON.stringify({ groupvideo1: { t: 5 }, groupvideo4: { t: 9 } })]]);
+  let writes = 0;
+  const renv = { YT: { get: async (k) => JSON.parse(kv.get(k)), put: async (k, v) => { writes++; kv.set(k, v); } } };
+  const call = (body) => remove({ request: new Request('https://x/api/remove', { method: 'POST', body: JSON.stringify(body) }), env: renv });
+  const left = () => JSON.parse(kv.get('videos')).map((v) => v.id);
+  for (const bad of [{}, null, { ids: [] }, { ids: ['groupvideo1', 'nope'] }, { ids: [['groupvideo1']] }]) assert.equal((await call(bad)).status, 400);
+  assert.equal(writes, 0, 'a bad request removes nothing');
+  assert.equal((await call({ ids: ['groupvideo1', 'groupvideo3'] })).status, 200);
+  assert.deepEqual(left(), ['groupvideo2', 'groupvideo4']);
+  assert.deepEqual(JSON.parse(kv.get('progress')), { groupvideo4: { t: 9 } });
+  assert.equal(writes, 2, 'one write per list, however many videos');
+  assert.equal((await call({ id: 'groupvideo2' })).status, 200, 'removing a single video still works');
+  assert.deepEqual(left(), ['groupvideo4']);
+}
+
 // Worker router: static files go to ASSETS, /api/* goes through the auth middleware to functions/api/<name>.js
 {
   const wenv = { ...env, API_TOKEN: 'secret', ASSETS: { fetch: async (req) => new Response('asset ' + new URL(req.url).pathname) } };

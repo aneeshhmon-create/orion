@@ -12,7 +12,8 @@ window.Music = (function () {
   const M = {
     tracks: null,          // your saved songs (null = not loaded yet)
     tracksP: null,
-    search: null,          // { q, results } of the last music search
+    search: null,          // the last music search: { q, p (request), results (null = still searching), y (scroll) }
+    view: 'library',       // what the Music page showed last: 'library' | 'search'
     queue: [], i: -1, hist: [],
     shuffle: false, repeat: 'off',   // 'off' | 'all' | 'one'
     want: false,           // we asked to play (the play button shows pause)
@@ -662,14 +663,17 @@ window.Music = (function () {
         const b = r.querySelector('.trk-act.save'); if (b) paintSaveBtn(b, isSaved(r.dataset.id));
       })).catch(() => {});
     };
-    if (!fresh && M.search && M.search.q === q) { draw(M.search.results); return; }
+    const kept = !fresh && M.search && M.search.q === q ? M.search : null;
+    if (kept && kept.results) { draw(kept.results); window.scrollTo(0, kept.y); return; }
+    // the request outlives the page: switch tabs while it runs and the results are here when you come back
+    const search = kept || (M.search = { q, results: null, y: 0, p: api('/search?music=1&q=' + encodeURIComponent(q)) });
     const loading = h('div', { class: 'mu-loading', role: 'status' }, h('div', { class: 'spinner' }), 'Searching…');
     box.replaceChildren(loading);
     try {
-      const r = await api('/search?music=1&q=' + encodeURIComponent(q));
-      M.search = { q, results: r.results || [] };
-      if (loading.isConnected) draw(M.search.results);
+      search.results = (await search.p).results || [];
+      if (loading.isConnected) draw(search.results);
     } catch (e) {
+      if (M.search === search) M.search = null;     // a failed search is not kept
       if (e.message !== 'unauthorized' && loading.isConnected) box.replaceChildren(errorBox(e.message, () => drawSearch(box, q, true)));
     }
   }
@@ -677,6 +681,7 @@ window.Music = (function () {
   function renderMusic(view, q = '', fresh = false) {
     stopPlayer();                                   // the video player; the music keeps going
     const isSearch = view === 'search';
+    M.view = view;
     document.title = isSearch && q ? `${q} · Music · Orion` : 'Music · Orion';
     const tab = (label, on, hash) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on),
       onclick: () => { if (location.hash !== hash) location.hash = hash; } }, label);
@@ -718,6 +723,7 @@ window.Music = (function () {
 
   return {
     render: renderMusic,
+    get lastSearch() { return M.view === 'search' ? M.search : null; },   // what the Music tab returns to (see route() in app.js)
     pause,                                             // the video page pauses the music
     lock() { pause(); },
   };
