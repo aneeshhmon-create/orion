@@ -35,6 +35,7 @@ window.Music = (function () {
     return hh ? `${hh}:${p(mm)}:${p(ss)}` : `${mm}:${p(ss)}`;
   };
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const bigArt = (id) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;   // no bars either, but not every video has one
   const art = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;   // mqdefault has no letterbox bars, so it crops cleanly to a square
   // display only: "Song (Official Music Video)" -> "Song", "Artist - Topic" -> "Artist"
   const tidy = (t) => String(t || '').replace(/\s*[([](?:official|lyrics?|audio|video|music video|visuali[sz]er|hd|4k|hq|mv)\b[^)\]]*[)\]]/gi, '').trim() || String(t || '');
@@ -53,6 +54,7 @@ window.Music = (function () {
     mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>',
     add: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
     saved: '<circle cx="12" cy="12" r="9.5" fill="currentColor" stroke="none"/><path d="M8 12.4l2.8 2.8L16.2 9.6" stroke="#0b0b1a" stroke-width="2.4"/>',
+    down: '<path d="M5 9l7 7 7-7"/>',
     x: '<path d="M7 7l10 10M17 7L7 17"/>',
     note: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
   };
@@ -352,21 +354,67 @@ window.Music = (function () {
     h('div', { class: 'mb-track' }, bufEl, playedEl, knob), tip);
   const volBtn = btn('vol', 'Mute', 'mb-volb');
   const closeBtn = btn('x', 'Close player', 'mb-close');
+  const minBtn = btn('down', 'Minimize', 'mb-min');
+  const openBtn = h('button', { type: 'button', class: 'mb-artlink', 'aria-label': 'Open full screen player', 'aria-expanded': 'false' }, artEl);
+  const leftEl = h('div', { class: 'mb-left' }, openBtn, h('div', { class: 'mb-meta' }, titleEl, artistEl), saveBtn);
   const volEl = h('input', { class: 'mb-vol', type: 'range', min: '0', max: '100', step: '1', 'aria-label': 'Volume' });
   const noteEl = h('div', { class: 'mb-note', role: 'status', 'aria-live': 'polite' });
 
   const bar = h('div', { class: 'mbar', id: 'mbar', hidden: true, role: 'region', 'aria-label': 'Music player' },
-    noteEl,
-    h('div', { class: 'mb-left' },
-      h('a', { class: 'mb-artlink', href: '#/music', 'aria-label': 'Open Music' }, artEl),
-      h('div', { class: 'mb-meta' }, titleEl, artistEl),
-      saveBtn),
+    noteEl, minBtn, leftEl,
     h('div', { class: 'mb-center' },
       h('div', { class: 'mb-ctrls' }, shufBtn, prevBtn, playBtn, nextBtn, repBtn),
       h('div', { class: 'mb-prog' }, curEl, seekEl, durEl)),
     h('div', { class: 'mb-right' }, volBtn, volEl, closeBtn));
 
+  // ---------- full screen: the same bar, laid out over the whole page (.mbar.full in style.css) ----------
+  // Nothing is made twice, so every button, the scrub bar and the iPhone tap trick work the same in both sizes.
+  let full = false, byKey = false;                   // byKey: opened from the keyboard, so the focus (and its ring) follows
+  const shell = document.querySelector('.shell');
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function slide(from, to, done) {
+    if (calm.matches) { done(); return; }
+    const a = bar.animate([{ transform: from }, { transform: to }], { duration: 280, easing: 'cubic-bezier(.3, .8, .3, 1)', fill: 'forwards' });
+    a.onfinish = () => { done(); a.cancel(); };
+  }
+  function setFull(on) {
+    full = on;
+    bar.style.transform = '';
+    bar.classList.toggle('full', on);
+    root.classList.toggle('music-full', on);
+    shell.inert = on;                                // the page underneath can't be tabbed to
+    openBtn.setAttribute('aria-expanded', String(on));
+    if (on) paintBigArt();
+    measure();
+  }
+  function expand(e) {
+    if (full || !cur() || bar.hidden) return;
+    setFull(true);
+    history.pushState({ musicFull: true }, '');      // so the phone's or browser's Back minimizes it
+    byKey = e.detail === 0;
+    if (byKey) playBtn.focus({ preventScroll: true });
+    else if (document.activeElement) document.activeElement.blur();   // Space then plays and pauses, as on any page
+    slide('translateY(100%)', 'none', measure);
+  }
+  // `now`: no slide, for when the page changes or the player closes
+  function minimize({ now = false, from = 'none' } = {}) {
+    if (!full) return;
+    full = false;
+    if (history.state && history.state.musicFull) history.back();
+    const done = () => { if (!full) { setFull(false); if (byKey) openBtn.focus({ preventScroll: true }); } };
+    if (now) done(); else slide(from, 'translateY(100%)', done);
+  }
+  function paintBigArt() {
+    const tr = cur();
+    if (!tr || !full || artEl.dataset.big === tr.id) return;
+    const img = new Image();
+    // a video without one answers with a tiny grey picture
+    img.onload = () => { if (img.naturalWidth > 320 && cur() && cur().id === tr.id) { artEl.src = img.src; artEl.dataset.big = tr.id; } };
+    img.src = bigArt(tr.id);
+  }
+
   function show(on) {
+    if (!on) minimize({ now: true });
     bar.hidden = !on;
     document.documentElement.classList.toggle('has-music', on);
   }
@@ -382,7 +430,7 @@ window.Music = (function () {
     const tr = cur();
     if (!tr) return show(false);
     show(true);
-    if (artEl.dataset.id !== tr.id) { artEl.src = art(tr.id); artEl.dataset.id = tr.id; }
+    if (artEl.dataset.id !== tr.id) { artEl.src = art(tr.id); artEl.dataset.id = tr.id; delete artEl.dataset.big; paintBigArt(); }
     titleEl.textContent = tidy(tr.title); titleEl.title = tr.title;
     artistEl.textContent = tidyArtist(tr.channel);
     paintSave(); paintPlay(); paintTime(); session(true);
@@ -463,6 +511,35 @@ window.Music = (function () {
   // controls
   playBtn.addEventListener('click', toggle);
   closeBtn.addEventListener('click', close);
+  leftEl.addEventListener('click', (e) => { if (!saveBtn.contains(e.target)) expand(e); });
+  minBtn.addEventListener('click', () => minimize());
+  window.addEventListener('popstate', () => minimize());
+  window.addEventListener('hashchange', () => minimize({ now: true }));
+  document.addEventListener('keydown', (e) => {      // before app.js, where Escape goes Home
+    if (e.key === 'Escape' && full) { e.stopImmediatePropagation(); minimize(); }
+  }, true);
+  // swipe down to minimize
+  let pull = null;
+  bar.addEventListener('pointerdown', (e) => {
+    if (!full || e.pointerType === 'mouse' || !e.isPrimary || e.target.closest('.mb-seek, .mb-vol, .mb-b')) return;
+    pull = { id: e.pointerId, y: e.clientY, t: e.timeStamp, dy: 0 };
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    pull.dy = Math.max(0, e.clientY - pull.y);
+    bar.style.transform = `translateY(${pull.dy}px)`;
+  });
+  const endPull = (e) => {
+    if (!pull || e.pointerId !== pull.id) return;
+    const { dy, t } = pull, at = `translateY(${dy}px)`;
+    pull = null;
+    bar.style.transform = '';
+    if (!dy || !full) return;
+    if (e.type === 'pointerup' && (dy > 120 || (dy > 40 && dy / (e.timeStamp - t) > .5))) minimize({ from: at });
+    else slide(at, 'none', measure);
+  };
+  bar.addEventListener('pointerup', endPull);
+  bar.addEventListener('pointercancel', endPull);
   prevBtn.addEventListener('click', prev);
   nextBtn.addEventListener('click', () => next(false));
   shufBtn.addEventListener('click', () => { M.shuffle = !M.shuffle; paintModes(); save(); });
@@ -547,7 +624,7 @@ window.Music = (function () {
   const measure = () => {
     const fixed = tabs && getComputedStyle(tabs).position === 'fixed';
     root.style.setProperty('--tabs-h', (fixed ? tabs.offsetHeight : 0) + 'px');
-    if (!bar.hidden) root.style.setProperty('--mbar-h', bar.offsetHeight + 'px');
+    if (!bar.hidden && !full && !bar.classList.contains('full')) root.style.setProperty('--mbar-h', bar.offsetHeight + 'px');
     if (bar.classList.contains('arm')) placeOverPlay();   // keep the hidden player under the play button
   };
   if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(measure); ro.observe(bar); if (tabs) ro.observe(tabs); }
@@ -725,6 +802,6 @@ window.Music = (function () {
     render: renderMusic,
     get lastSearch() { return M.view === 'search' ? M.search : null; },   // what the Music tab returns to (see route() in app.js)
     pause,                                             // the video page pauses the music
-    lock() { pause(); },
+    lock() { pause(); minimize({ now: true }); },
   };
 })();
