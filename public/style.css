@@ -960,7 +960,7 @@ input:focus { background: rgba(165,150,235,.1); border-color: #a08fd8; box-shado
 
 /* ── Search page: the input stays on top, results live underneath ── */
 .sp-form {
-  position: relative; display: flex; align-items: center; max-width: 760px; margin: 0 auto 36px;
+  position: relative; display: flex; align-items: center; margin: 0 0 36px;
   border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-hi);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   transition: border-color .2s, box-shadow .2s;
@@ -1205,14 +1205,13 @@ input.mb-vol::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; 
 
 /* ── the Music page ── */
 .mu-head { align-items: flex-end; }
-.mu-form { margin: 0 0 28px; max-width: none; }
+.mu-form { margin: 0 0 28px; }
 .mu-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; }
 .mu-actions .mi { width: 17px; height: 17px; }
 .mu-hint { padding: 12px 4px; }
 .mu-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .mu-empty .mi { width: 40px; height: 40px; color: #8f80c4; }
 .mu-loading { display: flex; align-items: center; gap: 14px; padding: 36px 4px; color: var(--muted); }
-.sp-results > .mu-loading { max-width: 760px; margin: 0 auto; }   /* lines up with the centred search box */
 .mu-loading .spinner { width: 26px; height: 26px; border-width: 3px; }
 
 .trks { display: grid; gap: 2px; }
