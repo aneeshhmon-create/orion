@@ -4,8 +4,7 @@
   --s1: rgba(255,255,255,.06);
   --s2: rgba(255,255,255,.11);
   --line: rgba(255,255,255,.13);
-  --ink: #dedce8;
-  --muted: #b3b3b3;
+  --ink: oklch(.8996 calc(.0164 * var(--grey-c)) calc(var(--acc-h) + 0.35));
   --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --rail: 76px;        /* column the content keeps, always */
   --rail-open: 248px;  /* width the rail floats out to on hover */
@@ -16,6 +15,10 @@
 :root {
   --acc-h: 293.38; --acc-l: 0; --acc-l-light: 0; --acc-c: 1; --acc-c-light: 1;
   --on-accent: #fff;        /* text and icons on an accent fill */
+  /* the greys of text and icons: a hint of the accent's hue, always as light as the built-in ones so they stay readable,
+     and never more colourful than them, however strong the accent is */
+  --grey-c: min(1, var(--acc-c));
+  --soft: oklch(.8756 calc(.0385 * var(--grey-c)) calc(var(--acc-h) - 1.24));      /* light text, a step below --ink */
   --acc-49: oklch(min(.96, 0.4915 + var(--acc-l)) calc(0.1100 * var(--acc-c)) calc(var(--acc-h) - 0.29));
   --acc-51: oklch(min(.96, 0.5102 + var(--acc-l)) calc(0.1108 * var(--acc-c)) calc(var(--acc-h) + 0.39));
   --acc-54: oklch(min(.96, 0.5426 + var(--acc-l)) calc(0.1138 * var(--acc-c)) calc(var(--acc-h) + 0.05));
@@ -239,7 +242,7 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 /* under the title: the channel on the left and the icon buttons on the right. Plain and dim, with no panel, border or
    fill, so the video keeps the eye; each one lights up only when you point at it or tab to it. */
 .watch-row {
-  --quiet: #807e98;
+  --quiet: oklch(.6040 calc(.0392 * var(--grey-c)) calc(var(--acc-h) - 4.69));
   display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 10px;
 }
 .chan-link {
@@ -666,7 +669,7 @@ button.primary:hover { filter: brightness(1.12); }
   .tabs a { padding: 12px 12px; gap: 16px; font-size: 19px; border-radius: 14px; }
   .tabs a svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   .shell .tabs a, .shell .tabs a[aria-current="page"] { background: transparent; box-shadow: none; }
-  .tabs a { color: #d6d2ee; }
+  .tabs a { color: var(--soft); }
   .tabs a:hover, .tabs a[aria-current="page"] { color: #fff; }
   .tabs a[aria-current="page"] svg { color: #fff; filter: drop-shadow(0 0 8px var(--glow)) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
   /* the current item reaches out to the screen edge (the rail is padded 12px), so its line sits flush there; the icon stays put */
@@ -681,7 +684,7 @@ button.primary:hover { filter: brightness(1.12); }
   .shell .tabs a:hover, .shell .lock:hover { background: rgba(255,255,255,.09); color: #fff; }
   .tabs a:hover svg, .lock:hover .ico { color: #fff; }
 
-  .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: #d6d2ee; }
+  .lock { position: absolute; left: 12px; bottom: 22px; margin: 0; align-self: auto; justify-content: flex-start; padding: 12px 14px; gap: 14px; font-size: 15px; color: var(--soft); }
   .lock .ico { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
 }
 
@@ -959,7 +962,7 @@ button.shorts-toggle:hover, button.shorts-toggle:focus-visible { opacity: 1; tex
   --s1: color-mix(in srgb, var(--acc-72) 6.5%, transparent);
   --s2: color-mix(in srgb, var(--acc-72) 12%, transparent);
   --line: color-mix(in srgb, var(--acc-72) 15%, transparent);
-  --muted: #a3a1ba;
+  --muted: oklch(.7189 calc(.0360 * var(--grey-c)) calc(var(--acc-h) - 4.25));
   --glow: transparent;
 }
 /* sidebar: translucent glass with a soft violet edge */
@@ -1264,7 +1267,7 @@ button.mb-artlink, button.mb-artlink:hover { flex: none; display: block; padding
 .mb-title { font-weight: 600; font-size: 14.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mb-artist { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-button.mb-b { padding: 0; width: 36px; height: 36px; border: 0; border-radius: 50%; color: #d6d2ee; background: transparent; flex: none; }
+button.mb-b { padding: 0; width: 36px; height: 36px; border: 0; border-radius: 50%; color: var(--soft); background: transparent; flex: none; }
 button.mb-b:hover { color: #fff; background: rgba(255,255,255,.07); }
 button.mb-b.on { color: var(--accent-hot); }
 button.mb-mode { position: relative; }
@@ -1541,7 +1544,7 @@ button.su-redo { padding: 6px 12px; font-size: 12.5px; color: var(--muted); }
 
 .su-body { padding: 0 20px 20px 72px; display: grid; gap: 14px; }
 .su-after { padding-top: 0; margin-top: -6px; }
-.su-sub { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: #dcd8f0; line-height: 1.5; }
+.su-sub { margin: 0; padding-left: 20px; display: grid; gap: 10px; color: oklch(.8927 calc(.0329 * var(--grey-c)) var(--acc-h)); line-height: 1.5; }
 .su-sub li::marker { color: var(--acc-73); font-weight: 700; }
 .su-sub li > div { margin-top: 8px; }
 .su-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -1554,7 +1557,7 @@ a.su-deploy { text-decoration: none; color: #fff; padding: 13px 22px; font-size:
 a.su-deploy:hover { filter: brightness(1.08); }
 button.su-copy { padding: 8px 14px; font-size: 13px; }
 button.su-copy .su-i { width: 15px; height: 15px; }
-.su-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: #dcd8f0; cursor: pointer; }
+.su-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; color: oklch(.8927 calc(.0329 * var(--grey-c)) var(--acc-h)); cursor: pointer; }
 .su-check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
 .su-msg { margin: 0; min-height: 0; }
 .su-msg:empty { display: none; }
