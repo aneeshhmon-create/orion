@@ -205,15 +205,24 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 .playerwrap { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .watchmeta { margin-top: 22px; }
 .watchmeta h2 { font-size: clamp(30px, 3.6vw, 48px); line-height: .98; overflow-wrap: anywhere; }
-.watchmeta .dim { margin-top: 10px; font-size: 16px; }
-.watchmeta .dim a { text-decoration: none; font-weight: 600; }
-.watchmeta .dim a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
-/* under the title: the channel on the left, one glass pill of icon buttons on the right */
+/* under the title: two matching glass pills, the channel on the left and the icon buttons on the right */
 .watch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; }
-.watchmeta .watch-row .dim { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.chan-pill {
+  display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 54px; padding: 5px 22px 5px 18px; border-radius: 999px;
+  background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi);
+  font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--muted); text-decoration: none; transition: color .15s, border-color .15s;
+}
+.chan-pill .ico { flex: none; width: 20px; height: 20px; }
+.chan-pill span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+@media (hover: hover) { .chan-pill:hover { color: var(--ink); border-color: rgba(147,128,214,.5); } }
+@media (max-width: 640px) {
+  .watch-row { gap: 10px; }
+  .chan-pill { min-height: 50px; padding: 5px 15px; font-size: 14px; }
+  .chan-pill .ico { display: none; }                          /* the name needs the room; it may take two lines */
+}
 .tools {
-  flex: none; display: flex; gap: 4px; padding: 5px; border-radius: 999px;
+  flex: none; display: flex; gap: 4px; margin-left: auto; padding: 5px; border-radius: 999px;
   background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-hi);
 }
 .tool { position: relative; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); }
@@ -222,6 +231,12 @@ a.chan:hover { color: var(--ink); text-decoration: underline; text-underline-off
 .tool[aria-pressed="true"], .tool[aria-pressed="true"]:hover { color: #fff; background: var(--accent); }
 .tool.danger { margin-left: 9px; }
 .tool.danger::before { content: ""; position: absolute; left: -7px; top: 11px; bottom: 11px; width: 1px; background: var(--glass-line); }
+@media (max-width: 640px) {
+  .tools { gap: 2px; }
+  .tool { width: 38px; height: 38px; }
+}
+.watchmeta .tags { margin-top: 14px; }
+.watchmeta .tags:empty { display: none; }
 .tool::after {
   content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 11px); transform: translate(-50%, 4px); z-index: 5;
   padding: 7px 11px; border-radius: 9px; font-size: 12.5px; color: var(--ink); background: #1b1930; border: 1px solid var(--glass-line);
