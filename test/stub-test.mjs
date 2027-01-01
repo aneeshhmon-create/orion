@@ -15,7 +15,6 @@ const env = {
   },
 };
 
-const realHttp = globalThis.fetch;   // for talking to the local subtitle helper below
 const calls = [];
 globalThis.fetch = async (url) => {
   const u = String(url);
@@ -209,7 +208,6 @@ assert.equal(parseISODuration('PT4M'), 240);
 
 // subtitles: the helper on your own computer is asked first, and the Worker fetches them itself when it can't
 {
-  const { createHelper } = await import('../helper/server.mjs');
   const realFetch = globalThis.fetch;
   const player = { playabilityStatus: { status: 'OK' }, streamingData: {}, captions: { playerCaptionsTracklistRenderer: {
     captionTracks: [{ languageCode: 'en', name: { simpleText: 'English' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ' }] } } };
@@ -252,23 +250,6 @@ assert.equal(parseISODuration('PT4M'), 240);
     assert.equal((await get('captions?url=' + encodeURIComponent(no))).status, 403);
     assert.deepEqual(seen, [], 'nothing is fetched for other addresses');
   }
-
-  // the helper itself: needs the token, and answers only the two subtitle routes
-  assert.throws(() => createHelper(''));
-  const server = createHelper('s3cret');
-  await new Promise((done) => server.listen(0, '127.0.0.1', done));
-  const at = `http://127.0.0.1:${server.address().port}/api/`;
-  const ask = (path, token) => realHttp(at + path, { headers: token ? { authorization: 'Bearer ' + token } : {} });
-  assert.equal((await ask('subs?id=dQw4w9WgXcQ')).status, 401);
-  assert.equal((await ask('subs?id=dQw4w9WgXcQ', 'wrong')).status, 401);
-  assert.equal((await ask('list', 's3cret')).status, 404);
-  const good = await ask('subs?id=dQw4w9WgXcQ', 's3cret');
-  assert.deepEqual([good.status, (await good.json()).tracks[0].lang], [200, 'en']);
-  server.closeAllConnections(); server.close();
-
-  const { countLog } = await import('../helper/cli.mjs');
-  assert.deepEqual(countLog('subtitle helper on http://127.0.0.1:7843\n200 GET /api/subs 312ms\n200 GET /api/captions 90ms\n400 GET /api/subs 1ms\n429 GET /api/captions 80ms\n502 GET /api/subs 700ms\n401 GET /api/subs\n'),
-    { served: 2, failed: 2 }, 'the status command counts real answers, not its own checks');
   globalThis.fetch = realFetch;
 }
 

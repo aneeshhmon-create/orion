@@ -44,40 +44,9 @@ A side panel for searching and adding videos while you browse.
 
 ## Subtitles from your own computer (optional)
 YouTube sometimes blocks Cloudflare's servers ("Sign in to confirm you're not a bot"), and then no subtitles load.
-A small helper on a computer at home can fetch them over your own connection instead. Orion asks it first, and
-tries YouTube itself when the computer is off. It needs Node 24.2+, [cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/)
-and a domain on your Cloudflare account.
-
-```bash
-# 1. a secret shared by the helper and the Worker
-(umask 077; echo "SUBS_HELPER_TOKEN=$(openssl rand -hex 32)" > .helper.env)
-
-# 2. a tunnel from your domain to the helper, which itself listens only on this computer
-cloudflared tunnel login
-cloudflared tunnel create orion-subs
-cloudflared tunnel route dns orion-subs orion-subs.example.com
-
-# 3. run both (keep them running, for example as services)
-npm run helper
-cloudflared tunnel run --url http://127.0.0.1:7843 orion-subs
-
-# 4. tell the Worker: the token from .helper.env, and https://orion-subs.example.com
-npx wrangler secret put SUBS_HELPER_TOKEN
-npx wrangler secret put SUBS_HELPER_URL
-```
-
-On Linux, run the two commands of step 3 as systemd user services named `orion-subs-helper` and `orion-subs-tunnel`
-(with the tunnel's settings, including `metrics: 127.0.0.1:7844`, in `~/.cloudflared/orion-subs.yml`), and the `orion-subs` command looks after them:
-
-```bash
-ln -s "$PWD/helper/cli.mjs" ~/.local/bin/orion-subs
-orion-subs                 # is it working?
-orion-subs test <video>    # fetch real subtitles through it
-orion-subs help            # start, stop, restart, enable, disable, logs
-```
-
-The helper answers only the two subtitle routes, and only with that token. A VPN on that computer can get blocked
-the same way Cloudflare does.
+[orion-sub](https://github.com/aneeshhmon-create/orion-sub) is a small helper for a computer at home that fetches them
+over your own connection instead. Orion asks it first, and tries YouTube itself when the computer is off. Its README has
+the setup; on Orion's side it needs two secrets, `SUBS_HELPER_URL` and `SUBS_HELPER_TOKEN`.
 
 ## Getting updates
 Your copy is a separate repository, not a fork. To pick up later changes to Orion, pull them into your copy:
@@ -111,7 +80,6 @@ functions/api/ the API, one file per route
 src/worker.js  the Worker: serves public/ and routes /api/* to functions/api/
 lib/           shared helpers
 extension/     Chrome side-panel extension
-helper/        optional subtitle helper for your own computer
 test/          stubbed tests
 ```
 
