@@ -49,8 +49,7 @@ const ANDROID_CLIENT = {
 };
 const ANDROID_UA = `com.google.android.youtube/${ANDROID_VERSION} (Linux; U; Android 16; en_US; SM-S908E Build/TP1A.220624.014) gzip`;
 
-// YouTube's whole answer, whatever it says (the caption job needs to tell a refusal from a video that is gone)
-async function rawPlayerAPI(videoId, clientContext, userAgent, clientNameId) {
+async function callPlayerAPI(videoId, clientContext, userAgent, clientNameId) {
   const res = await fetch(YT_PLAYER_URL, {
     method: 'POST',
     headers: {
@@ -69,12 +68,9 @@ async function rawPlayerAPI(videoId, clientContext, userAgent, clientNameId) {
 
   if (!res.ok) return null;
 
-  try { return await res.json(); } catch { return null; }
-}
-export const askPlayer = (id) => rawPlayerAPI(id, IOS_CLIENT, IOS_UA, 5);
+  let data;
+  try { data = await res.json(); } catch { return null; }
 
-async function callPlayerAPI(...args) {
-  const data = await rawPlayerAPI(...args);
   if (data?.playabilityStatus?.status !== 'OK') return null;
   if (!data?.streamingData) return null;
 

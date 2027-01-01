@@ -985,10 +985,9 @@ function attachSubtitles(pl, id) {
     }
     sub.loading = track; changed();
     try {
-      let from;
-      if (track.saved != null) from = `id=${id}&saved=${track.saved}`;      // kept in the library by the caption job
-      else { const u = new URL(track.base); u.searchParams.set('fmt', 'json3'); from = 'url=' + encodeURIComponent(u.toString()); }
-      const cues = parseJson3(await api('/captions?' + from), track.auto);
+      const u = new URL(track.base);
+      u.searchParams.set('fmt', 'json3');
+      const cues = parseJson3(await api('/captions?url=' + encodeURIComponent(u.toString())), track.auto);
       if (my !== sub.seq) return;
       if (!cues.length) throw new Error('empty');
       sub.cues = cues; sub.active = track;
@@ -1057,8 +1056,7 @@ function attachSubtitles(pl, id) {
     let pref = null; try { pref = localStorage.getItem(SUBS_PREF); } catch { /* ignore */ }
     if (sub.tracks.length && pref && pref !== 'off') {
       const [lang, auto] = pref.split(':');
-      const pick = sub.tracks.find((t) => t.lang === lang && t.auto === !!auto) || sub.tracks.find((t) => t.lang === lang)
-        || sub.tracks.find((t) => t.lang.split('-')[0] === lang.split('-')[0]);      // en-GB will do for en
+      const pick = sub.tracks.find((t) => t.lang === lang && t.auto === !!auto) || sub.tracks.find((t) => t.lang === lang);
       if (pick) sub.choose(pick);
     }
   }).catch(() => { sub.state = 'none'; changed(); });

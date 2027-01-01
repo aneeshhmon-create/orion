@@ -1,13 +1,10 @@
 import { ID_RE, json } from '../../lib/util.js';
-import { capsKey } from '../../lib/captions.js';
 import { fetchPlayer } from './stream.js';
 
 // GET /api/subs?id=VIDEO_ID  ->  { tracks: [{ lang, label, auto, base }], board }
 // `board` describes YouTube's seek-preview storyboard (sprite sheets of tiny frames), or null:
 //   { urls: [sheet jpg urls], w, h, cols, rows, count, interval }   (interval in seconds, 0 = unknown)
-// The list of subtitle tracks YouTube has for a video. A track saved by the caption job carries `saved: N` (read it with
-// /api/captions?id=..&saved=N); when YouTube refuses to answer, the saved ones are the whole list.
-// `base` is a signed timedtext URL; the page
+// The list of subtitle tracks YouTube has for a video. `base` is a signed timedtext URL; the page
 // fetches the actual cues through /api/captions?url=<base>&fmt=json3 (that route adds the auth the
 // browser can't put on a <track> element) and draws them itself, outside the cropped YouTube iframe.
 // playerStoryboardSpecRenderer.spec = "baseUrl|level0|level1|..." where a level is
@@ -31,11 +28,11 @@ function parseBoard(spec) {
   }
 }
 
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request }) {
   const id = new URL(request.url).searchParams.get('id') || '';
   if (!ID_RE.test(id)) return json({ error: 'Invalid video ID.' }, 400);
 
-  const [data, kept] = await Promise.all([fetchPlayer(id).catch(() => null), env.YT.get(capsKey(id), 'json').catch(() => null)]);
+  const data = await fetchPlayer(id).catch(() => null);
   const raw = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks || [];
   const tracks = raw
     .filter((c) => c.baseUrl)
@@ -44,13 +41,9 @@ export async function onRequestGet({ request, env }) {
       label: c.name?.simpleText || c.name?.runs?.map((r) => r.text).join('') || c.languageCode,
       auto: c.kind === 'asr',
       base: c.baseUrl,
-    }));
-  (kept?.tracks || []).forEach((k, saved) => {
-    const live = tracks.find((t) => t.lang === k.lang && t.auto === k.auto);
-    if (live) live.saved = saved; else tracks.push({ ...k, saved });
-  });
-  // manual subtitles before auto-generated ones
-  tracks.sort((a, b) => Number(a.auto) - Number(b.auto));
+    }))
+    // manual subtitles before auto-generated ones
+    .sort((a, b) => Number(a.auto) - Number(b.auto));
 
   const board = parseBoard(data?.storyboards?.playerStoryboardSpecRenderer?.spec);
   return json({ tracks, board });

@@ -60,20 +60,6 @@ npx wrangler secret put YT_API_KEY
 npm run deploy                     # creates the KV storage on the first run
 ```
 
-## Captions when YouTube refuses your server (optional)
-YouTube sometimes answers Cloudflare's servers with "Sign in to confirm you're not a bot", and captions go missing.
-A small job on your own Linux computer can fetch them instead and save them in your Orion, once per video:
-
-```bash
-npm run captions install     # asks for your Orion address and password, then checks every 10 minutes
-npm run captions status      # how many videos have captions
-npm run captions uninstall   # stops it and removes the password from the computer
-```
-
-It needs Node.js 20 or later and runs while you are logged in (systemd). The computer does not have to stay on: saved
-captions work on every device, and new videos are picked up the next time it is. It saves English unless you choose other
-languages, up to 200 videos a day. The password is kept in `~/.config/orion/captions.json`, readable only by you.
-
 ## Local development
 ```bash
 npm install
@@ -88,7 +74,6 @@ functions/api/ the API, one file per route
 src/worker.js  the Worker: serves public/ and routes /api/* to functions/api/
 lib/           shared helpers
 extension/     Chrome side-panel extension
-scripts/       deploy helper, and the optional caption job
 test/          stubbed tests
 ```
 
